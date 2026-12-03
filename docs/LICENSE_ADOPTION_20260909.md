@@ -1,6 +1,6 @@
 # License adoption decision, 2026-09-09
 
-The maintainer, Bekzod Dzhanpolatov (KeyAIGit), instructed continuation of the
+The maintainer, Bekzad Dzhanpolatov (KeyAIGit), instructed continuation of the
 proposed Apache-2.0 course, resolution and simplification of licensing, and
 implementation of the necessary repository changes. This record documents that
 instruction. It is not a signed ownership warranty, a DCO sign-off, a CLA, a
