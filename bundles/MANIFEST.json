@@ -131,7 +131,7 @@
         "path": "repo/PRODUCT_MODEL.json",
         "reason": "product category, current-vs-future boundary, public claims, and MVP evidence gate",
         "exists": true,
-        "bytes": 12122
+        "bytes": 12118
       },
       {
         "path": "repo/PILOT_PROTOCOL.json",
@@ -319,7 +319,7 @@
         "path": "repo/PRODUCT_MODEL.json",
         "reason": "product category, current-vs-future boundary, public claims, and MVP evidence gate",
         "exists": true,
-        "bytes": 12122
+        "bytes": 12118
       },
       {
         "path": "repo/PILOT_PROTOCOL.json",
@@ -723,7 +723,7 @@
         "path": "repo/PRODUCT_MODEL.json",
         "reason": "product category, current-vs-future boundary, public claims, and MVP evidence gate",
         "exists": true,
-        "bytes": 12122
+        "bytes": 12118
       },
       {
         "path": "repo/PILOT_PROTOCOL.json",
