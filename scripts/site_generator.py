@@ -333,8 +333,8 @@ def site_footer(product: dict) -> str:
     return f"""<footer class="site-footer">
   <div class="shell site-footer__inner">
     <img src="assets/logo-wordmark.png" alt="KeyAI" width="100" height="51">
-    <p>{esc(product["research_program"]["name"])} is inactive.
-      Published research, proofs, and code remain available for review and reproducibility.
+    <p>{esc(product["research_program"]["name"])} is an independent research initiative.
+      Published research, proofs, and code remain available for review and reproducibility and are updated occasionally.
       No wallet or private-key recovery services are offered.
       <a href="about.html">About the research</a></p>
     <nav class="footer-links" aria-label="Footer navigation">
@@ -418,7 +418,7 @@ def featured_results(product: dict, verified_index: dict) -> str:
 
 def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
                 decisions: dict, formal: dict, engine: dict, verified_index: dict) -> str:
-    description = "KeyAI Research is an inactive independent research initiative. Published formal mathematics, cryptographic research, proofs, and code remain available for review and reproducibility."
+    description = "KeyAI Research is an independent research initiative in elliptic-curve cryptography and formal mathematics. Published proofs, cryptographic research, and code remain available for review and reproducibility."
     return f"""{page_head("KeyAI Research | Mathematics with inspectable evidence", description)}
 <body data-page="home">
 {site_header(product)}
@@ -426,7 +426,7 @@ def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
   <section class="research-hero" aria-labelledby="home-title">
     <div class="shell research-hero__inner">
       <div>
-        <p class="eyebrow">KeyAI Research · Inactive research initiative</p>
+        <p class="eyebrow">KeyAI Research · Independent research initiative</p>
         <h1 id="home-title">Mathematics with<br>inspectable evidence.</h1>
         <p class="research-hero__lede">This website preserves historical work in elliptic-curve cryptography,
           formal mathematics, and AI research. Published proofs, code, and results remain available for review and reproducibility.</p>
@@ -434,7 +434,7 @@ def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
           <a class="button button--primary" href="results.html">View Verified Results</a>
           <a class="button button--on-dark" href="contact.html">Discuss the published work</a>
         </div>
-        <p class="research-hero__byline">KeyAI is inactive. No wallet or private-key recovery services are offered. <a href="about.html">About the research</a></p>
+        <p class="research-hero__byline">Independent research in elliptic-curve cryptography and formal mathematics. No wallet or private-key recovery services are offered. <a href="about.html">About the research</a></p>
       </div>
       <aside class="research-brief" aria-label="Explore the research">
         <p class="eyebrow">Start here</p>
@@ -473,7 +473,7 @@ def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
   </section>
   <section class="band band--white" id="research-system" aria-labelledby="os-title">
     <div class="shell editorial-split">
-      <div><p class="eyebrow">Research OS · Inactive</p><h2 id="os-title">Keep the work.<br>Keep the reasons.</h2></div>
+      <div><p class="eyebrow">Research OS · Reference workspace</p><h2 id="os-title">Keep the work.<br>Keep the reasons.</h2></div>
       <div class="editorial-copy"><p>A research project needs more than its latest successful proof. It needs the sources,
         failed attempts, assumptions, and decisions that explain what to do next.</p>
         <p>Research OS connects those records in a public reference deployment. A hosted multi-project product is not yet available.</p>
@@ -485,7 +485,7 @@ def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
     <div class="shell editorial-split">
       <div><p class="eyebrow">For researchers and technical collaborators</p><h2>Bring a question.<br>Help check the work.</h2></div>
       <div><p>Questions about published results, assumptions, source code, and reproducibility are welcome.
-        KeyAI is inactive and is not recruiting a team or pilot participants.</p>
+        KeyAI is not recruiting a team or pilot participants.</p>
         <a class="button button--light" href="contact.html">Discuss the published work</a></div>
     </div>
   </section>
@@ -508,7 +508,7 @@ def editorial_page(product: dict, page: str, eyebrow: str, title: str, descripti
 
 def build_research(product: dict, decisions: dict, verified_index: dict) -> str:
     return editorial_page(product, "research", "Research archive", "Published research.",
-        "Historical work in formal mathematics, cryptographic research, and research infrastructure. KeyAI is inactive; published evidence remains available for review.", f"""
+        "Published work in formal mathematics, cryptographic research, and research infrastructure, with the evidence available for review.", f"""
   <section class="band band--white" id="cryptography"><div class="shell editorial-split">
     <div><p class="eyebrow">01 / Cryptographic research</p><h2>Elliptic curves and the discrete logarithm.</h2></div>
     <div class="editorial-copy"><p>Our reference problem is recovering the discrete logarithm in the prime-order secp256k1 group.
@@ -532,7 +532,7 @@ def build_research(product: dict, decisions: dict, verified_index: dict) -> str:
     <div><p class="eyebrow">03 / Research infrastructure</p><h2>Make the next step traceable.</h2></div>
     <div class="editorial-copy"><p>Research OS records how a question becomes a proposal, a checked attempt, a retained outcome, and a next decision.
       The current repository is its public reference deployment.</p>
-      <p>External product validation remains open. The initiative is inactive and no external pilot is being recruited.</p>
+      <p>External product validation remains open. No external pilot is being recruited.</p>
       <a href="research-os.html">See how Research OS works →</a></div>
   </div></section>
   <section class="band"><div class="shell"><div class="section-heading"><p class="eyebrow">Inspect the work</p><h2>Start with a checked statement.</h2></div>
@@ -541,13 +541,12 @@ def build_research(product: dict, decisions: dict, verified_index: dict) -> str:
 
 def build_about(product: dict) -> str:
     profile = product["research_program"]
-    return editorial_page(product, "about", "About KeyAI", "An inactive independent research initiative.",
-        "KeyAI Research preserves historical work in cryptography and formal mathematics. Published proofs, source code, and research records remain available for review and reproducibility.", f"""
+    return editorial_page(product, "about", "About KeyAI", "An independent research initiative.",
+        "KeyAI Research publishes work in cryptography and formal mathematics. Published proofs, source code, and research records remain available for review and reproducibility.", f"""
   <section class="band band--white"><div class="shell editorial-split">
     <div><p class="eyebrow">Research record</p><h2>Who is behind the work.</h2></div>
     <div class="editorial-copy"><dl class="profile-list">
       <div><dt>Research initiative</dt><dd>{esc(profile['name'])}</dd></div>
-      <div><dt>Current status</dt><dd>{esc(profile['status'].title())}</dd></div>
       <div><dt>Founder and project lead</dt><dd>{esc(profile['founder'])}</dd></div>
       <div><dt>Official website</dt><dd><a href="{esc(site_origin())}">{esc(site_origin())}</a></dd></div>
       <div><dt>Public technical repository</dt><dd><a href="{esc(product['repository_url'])}">KeyAIGit research repository</a></dd></div>
@@ -560,8 +559,8 @@ def build_about(product: dict) -> str:
     <div><p class="eyebrow">Purpose of the published work</p><h2>Research should be possible to inspect and continue.</h2></div>
     <div class="editorial-copy"><p>We are interested in the gap between a plausible argument and a result another person can check.
       Our work combines formal proofs, bounded experiments, and records of the assumptions and unsuccessful approaches that shaped a decision.</p>
-      <p>Research OS is the reference verification workspace produced through that work. The initiative is inactive;
-      external usability and demand were not established. No wallet or private-key recovery services are offered.</p>
+      <p>Research OS is the reference verification workspace produced through that work. External usability and demand
+      were not established. No wallet or private-key recovery services are offered.</p>
       <div class="actions"><a class="button" href="research.html">Explore the work</a><a href="governance.html">Research governance</a></div></div>
   </div></section>
   <section class="band band--white"><div class="shell editorial-split">
@@ -575,7 +574,7 @@ def build_about(product: dict) -> str:
 
 def build_governance(product: dict) -> str:
     return editorial_page(product, "governance", "Research governance", "How we scope, check, and share the work.",
-        "An archived guide to the research boundaries and source policies, with links to the underlying records. KeyAI is inactive.", f"""
+        "A guide to the research boundaries and source policies, with links to the underlying records.", f"""
   <section class="band band--white"><div class="shell policy-layout">
     <nav class="policy-nav" aria-label="On this page"><a href="#scope">Research scope</a><a href="#verification">Verification</a>
       <a href="#publication">Publication and licensing</a><a href="#sensitive">Sensitive information</a><a href="#accountability">Accountability</a></nav>
@@ -586,7 +585,7 @@ def build_governance(product: dict) -> str:
         <p>Project experiments require the scope, inputs, budget, validation method, and authorization recorded in the decision contract.
         A completed run does not authorize another run or promote an attack route.</p>
         <p>The historical external-pilot protocol limits inputs to synthetic instances, published challenges, or owned and explicitly authorized instances that do not protect live funds,
-        accounts, or third-party assets. Pilot intake is inactive; no key-recovery service is offered.</p>
+        accounts, or third-party assets. Pilot intake is closed; no key-recovery service is offered.</p>
         <p><a href="research-scope.html">Research methods, authorized inputs, and exclusions</a></p>
         <p><a href="{esc(repo_url(product, 'repo/ECDLP_DECISION_SUBSTRATE.json'))}">Research decision contract</a> ·
         <a href="{esc(repo_url(product, 'repo/PILOT_PROTOCOL.json'))}">Pilot scope</a></p></section>
@@ -622,7 +621,7 @@ def build_governance(product: dict) -> str:
 
 def build_research_scope(product: dict) -> str:
     return editorial_page(product, "research-scope", "Research scope", "Controlled research. Explicit authorization.",
-        "The documented research methods, authorized instance boundaries, and limits of the published claims. KeyAI is inactive.", f"""
+        "The documented research methods, authorized instance boundaries, and limits of the published claims.", f"""
   <section class="band band--white"><div class="shell policy-layout">
     <nav class="policy-nav" aria-label="On this page"><a href="#methods">Methods</a><a href="#authorized">Authorized instances</a>
       <a href="#excluded">Exclusions</a><a href="#evidence">Evidence</a></nav>
@@ -659,7 +658,7 @@ def build_research_scope(product: dict) -> str:
 def build_contact(product: dict) -> str:
     repository = product["repository_url"].rstrip("/")
     return editorial_page(product, "contact", "Contact", "Discuss the published work.",
-        "Contact the inactive KeyAI Research initiative about published results, source code, or reproducibility through its official email or public repository.", f"""
+        "Contact KeyAI Research about published results, source code, or reproducibility through its official email or public repository.", f"""
   <section class="band band--white"><div class="shell editorial-split">
     <div><h2>Project contact.</h2></div><div class="editorial-copy">
       <p>Official contact: <a href="mailto:{esc(product['research_program']['contact_email'])}">{esc(product['research_program']['contact_email'])}</a>.</p>
@@ -684,7 +683,7 @@ def build_privacy(product: dict) -> str:
         "How the current public website and its contact paths handle information.", """
   <section class="band band--white"><div class="shell policy-copy editorial-copy">
     <h2>Website and hosting.</h2>
-    <p>RFID INC operates this website for KeyAI Research, an inactive independent research initiative. This public research archive is hosted on GitHub Pages.
+    <p>RFID INC operates this website for KeyAI Research, an independent research initiative. The site is hosted on GitHub Pages.
     The current site has no sign-in, payment, or on-site submission form. Its search and filters run in your browser.</p>
     <p>The current generated research pages do not set analytics cookies or load third-party analytics. GitHub, as the hosting provider,
     may process technical information such as IP addresses and request logs to deliver and protect its services.
@@ -709,7 +708,7 @@ def build_terms(product: dict) -> str:
         "A concise guide to the purpose of the site, its research boundaries, and reuse of its materials.", f"""
   <section class="band band--white"><div class="shell policy-copy editorial-copy">
     <h2>Purpose and scope.</h2>
-    <p>RFID INC publishes this website for its inactive independent research initiative, KeyAI Research. It preserves research,
+    <p>RFID INC publishes this website for its independent research initiative, KeyAI Research. It preserves research,
     source-linked results, and a reference verification workspace. Research OS is a reference deployment;
     a hosted multi-project product is not yet available.</p>
     <p>Materials must be read with their assumptions, evidence, and limitations. The site does not claim that secp256k1
@@ -838,11 +837,11 @@ def build_research_os(
   <section class="hero" aria-labelledby="hero-title">
     <div class="shell hero__inner">
       <div class="hero__copy">
-        <p class="eyebrow">Research OS · Inactive</p>
+        <p class="eyebrow">Research OS · Reference deployment</p>
         <h1 id="hero-title">Research that keeps its memory.</h1>
         <p class="hero__lede">A {esc(product["category"])}. Connect a question
           to its sources, proofs, experiments, and next decision, so another researcher can pick up where you left off.</p>
-        <p class="section-note">Inactive initiative. This public reference deployment is retained for inspection. A self-serve or hosted multi-project product is not available.</p>
+        <p class="section-note">This public reference deployment is retained for inspection. A self-serve or hosted multi-project product is not available.</p>
         <div class="actions">
           <a class="button button--primary" href="#research-system">Explore the Research System</a>
           <a class="button button--on-dark" href="results.html">View Verified Results</a>
@@ -1050,7 +1049,7 @@ def build_research_os(
       <div>
         <p class="eyebrow">For researchers and AI labs</p>
         <h2 id="collaboration-title">Inspect the published evidence.</h2>
-        <p>KeyAI is inactive and is not recruiting a team or pilot participants. The proposed workflow and
+        <p>KeyAI is not recruiting a team or pilot participants. The proposed workflow and
           evaluation protocol remain available as a historical record.</p>
         <p class="collaboration__boundary">No external pilot session has been completed or recorded.
           Interest is not counted as adoption, retention, or product validation.</p>
@@ -1842,14 +1841,14 @@ def build_pilot(product: dict, pilot: dict) -> str:
         f"<li>{esc(item)}</li>"
         for item in pilot["privacy_and_safety"]["prohibited_inputs"]
     )
-    description = "Review published KeyAI results and the historical Research OS pilot protocol. The initiative is inactive and is not accepting pilot applications."
+    description = "Review published KeyAI results and the Research OS pilot protocol. Pilot applications are not being accepted."
     return f"""{page_head("Review and pilot archive | KeyAI Research", description, "pilot.html")}
 <body data-page="pilot">
 {site_header(product)}
 <main id="main">
   <section class="editorial-mast"><div class="shell">
     <p class="eyebrow">Review and pilot archive</p><h1>Inspect the published work.</h1>
-    <p>KeyAI is inactive. Published proofs, code, and results remain available for review and reproducibility. Team recruitment and pilot applications are closed.</p>
+    <p>Published proofs, code, and results remain available for review and reproducibility. Team recruitment and pilot applications are closed.</p>
   </div></section>
   <section class="band band--white" aria-label="Review the published work"><div class="shell research-grid">
     <article class="research-card"><p class="eyebrow">Published research</p><h2>Ask about the record.</h2>

@@ -224,7 +224,7 @@
   "site_surfaces": [
     {
       "path": "index.html",
-      "role": "Inactive research initiative, selected source-linked results, historical research directions, and review"
+      "role": "Independent research initiative, selected source-linked results, research directions, and review"
     },
     {
       "path": "results.html",
@@ -252,7 +252,7 @@
     },
     {
       "path": "about.html",
-      "role": "Inactive research initiative, founder, published record and contact paths"
+      "role": "Independent research initiative, founder, published record and contact paths"
     },
     {
       "path": "governance.html",
@@ -281,11 +281,11 @@
   ],
   "research_program": {
     "name": "KeyAI Research",
-    "status": "inactive",
+    "status": "occasional_updates",
     "founder": "Bekzad Dzhanpolatov",
     "organization": "RFID INC",
     "jurisdiction": "Delaware, United States",
-    "relationship": "Inactive independent research initiative; Research OS is a published reference verification workspace.",
+    "relationship": "Independent research initiative; Research OS is a published reference verification workspace.",
     "contact_email": "ceo@keyai.org"
   }
 }
