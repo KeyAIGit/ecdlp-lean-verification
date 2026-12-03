@@ -674,7 +674,7 @@ def build_contact(product: dict) -> str:
         <a href="pilot.html">Review and pilot archive</a></div></div>
   </div></section>
   <section class="band"><div class="shell editorial-split"><div><h2>Research authorship.</h2></div>
-    <div class="editorial-copy"><p>Founder and Project Lead: Bekzod Dzhanpolatov. For website operator information, see <a href="terms.html">Site use</a> and <a href="privacy.html">Privacy</a>.</p>
+    <div class="editorial-copy"><p>Founder and Project Lead: Bekzad Dzhanpolatov. For website operator information, see <a href="terms.html">Site use</a> and <a href="privacy.html">Privacy</a>.</p>
       <p><a href="about.html">About KeyAI Research</a> · <a href="{esc(site_origin())}">Official website</a> ·
       <a href="https://github.com/KeyAIGit">KeyAIGit public profile</a></p></div></div></section>""")
 
