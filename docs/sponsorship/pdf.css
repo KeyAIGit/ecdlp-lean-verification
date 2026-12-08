@@ -252,21 +252,30 @@ table.fields td:first-child { width: 2.3in; background: var(--paper); font-weigh
 .blank { display: inline-block; min-width: 2.2in; border-bottom: 1px solid var(--ink); height: 0.7em; vertical-align: baseline; }
 .blank--s { min-width: 1.1in; }
 .cb { display: inline-block; width: 8pt; height: 8pt; border: 1px solid var(--ink); margin-right: 3pt; vertical-align: -1pt; }
-.cl { margin-top: 6pt; color: var(--ink-soft); }
+.cl { margin-top: 5pt; color: var(--ink-soft); }
 .cl h2 { display: inline; font-size: 9.16pt; font-weight: 850; color: var(--navy); }
 .cl h2::after { content: ""; }
 .cl p { display: inline; }
 .cl .sub { display: block; margin-top: 2pt; padding-left: 0.14in; }
 .cl .sub b { color: var(--navy); font-weight: 800; }
-table.exh { font-size: 8.53pt; margin-top: 4pt; }
+table.exh { font-size: 8.53pt; margin-top: 3pt; }
 table.exh th { text-align: left; font-size: 7.27pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 2.5pt 5pt; border-bottom: 1.5px solid var(--navy); }
-table.exh td { padding: 2.2pt 5pt; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-soft); }
+table.exh td { padding: 2.4pt 5pt; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-soft); }
 table.exh td.num, table.exh th.num { text-align: right; white-space: nowrap; }
-table.exh tr.grp td { background: var(--surface-blue); color: var(--navy); font-weight: 850; }
+table.exh td.num { font-weight: 800; color: var(--navy); }
+table.exh td.code { width: 0.3in; font-weight: 850; color: var(--navy); }
+table.exh td b { color: var(--navy); font-weight: 800; }
 table.exh tr.tot td { background: var(--navy); color: #fff; font-weight: 850; border: 0; }
-table.exh td.item { padding-left: 14pt; }
-.sig { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35in; margin-top: 0.14in; }
-.sig h3 { font-size: 9.27pt; font-weight: 850; color: var(--navy); margin-bottom: 8pt; }
-.sig .ln { margin-top: 30pt; border-bottom: 1px solid var(--ink); height: 0; }
+.ex-head { margin-top: 9pt; }
+
+/* payment box: the address is printed only in the copy RFID INC emails to a sponsor */
+.pay { margin-top: 8pt; border: 1.5px solid var(--navy); border-radius: 8px; background: var(--surface-blue); padding: 6pt 10pt 7pt; }
+.pay-k { font-size: 7.3pt; font-weight: 850; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); }
+.pay-a { margin-top: 3pt; font-family: "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace; font-size: 11pt; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+.pay-wait { font-family: "Nunito", -apple-system, "Segoe UI", sans-serif; font-size: 9.2pt; font-weight: 800; color: var(--ink-soft); }
+.pay-n { margin-top: 3pt; font-size: 8.1pt; color: var(--ink-soft); line-height: 1.34; }
+.sig { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35in; margin-top: 0.1in; }
+.sig h3 { font-size: 9.27pt; font-weight: 850; color: var(--navy); margin-bottom: 6pt; }
+.sig .ln { margin-top: 24pt; border-bottom: 1px solid var(--ink); height: 0; }
 .sig .cap { font-size: 7.79pt; color: var(--muted); margin-top: 1.5pt; }
-.sig .pre { font-size: 9.06pt; font-weight: 800; color: var(--ink); margin-top: 7pt; }
+.sig .pre { font-size: 9.06pt; font-weight: 800; color: var(--ink); margin-top: 6pt; }

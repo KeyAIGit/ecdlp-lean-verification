@@ -490,7 +490,7 @@ def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
       <div><p class="eyebrow">Research sponsorship · Program 2027</p><h2 id="sponsorship-title">Fund a year of<br>checkable research.</h2></div>
       <div class="editorial-copy"><p>KeyAI Research is seeking {money(SPONSORSHIP_TOTAL)} in research sponsorship to run twelve months
         of machine-checked mathematics on dedicated compute. Every result, and every failure, is published in the open repository.</p>
-        <p>Sponsors receive public credit if they choose it, quarterly reports, and refund rights.
+        <p>Sponsors receive public credit if they choose it and the quarterly reports.
         A sponsorship is not an investment and carries no financial return.</p>
         <div class="actions"><a class="button button--primary" href="sponsorship.html">Read the Program 2027 prospectus</a>
           <a href="{esc(SPONSORSHIP_PDFS[1][0])}">Sponsorship agreement (PDF)</a></div></div>
@@ -700,7 +700,7 @@ def build_contact(product: dict) -> str:
 SPONSORSHIP_TOTAL = 100_000
 SPONSORSHIP_PDFS = (
     ("assets/keyai-research-program-2027-prospectus.pdf", "Program 2027 prospectus"),
-    ("assets/keyai-research-sponsorship-agreement.pdf", "Research Sponsorship Agreement, Form 1.0"),
+    ("assets/keyai-research-sponsorship-agreement.pdf", "Research Sponsorship Agreement, Form 1.1"),
 )
 # (line, label, amount, ((item, amount or None), ...))
 SPONSORSHIP_BUDGET = (
@@ -722,7 +722,7 @@ SPONSORSHIP_BUDGET = (
         ("Spares, replacement drives, optics, minor upgrades", 3_000),
     )),
     ("E", "Contingency reserve", 9_000, (
-        ("Covers tax, price and rate changes. Any unspent balance follows the refund terms.", None),
+        ("Covers tax, price and rate changes. Anything unspent carries into a continuation of the program.", None),
     )),
 )
 # (name, cumulative amount, increment over the previous step or None, title, text)
@@ -857,8 +857,8 @@ def build_sponsorship(product: dict, stats: dict) -> str:
       <div class="research-grid">
         {sponsorship_step_cards()}
       </div>
-      <p class="sponsor-rule"><strong>Hardware is ordered only after Step 2 is funded.</strong> Funds above Step 1 and below Step 2 stay unspent.
-        If Step 2 is not reached within 180 days of the first payment, each sponsor may request a pro-rata refund of its held amount.</p>
+      <p class="sponsor-rule"><strong>Hardware is ordered only after Step 2 is funded.</strong> Funds above Step 1 and below Step 2 stay unspent
+        in the program account until Step 2 is reached.</p>
       <div class="research-grid research-grid--two">
         <article class="research-card"><h3>Two-tier operating model</h3>
           <p>The owned server runs around the clock for open-weight Lean provers, Lean 4 builds, and algebraic and lattice workloads on synthetic
@@ -879,7 +879,7 @@ def build_sponsorship(product: dict, stats: dict) -> str:
           <li>Named credit on the program page and in each quarterly report, if they choose it.</li>
           <li>The quarterly report: receipts, spending by line, results and failures.</li>
           <li>Written answers to reasonable technical questions about the published work.</li>
-          <li>A pro-rata refund of unspent funds if the program stops early.</li></ul></article>
+          <li>A countersigned copy of the agreement as confirmation of payment.</li></ul></article>
         <article class="research-card sponsor-no"><h3>Sponsors do not receive</h3><ul>
           <li>Equity, ownership, a debt claim, or a share of profit or revenue.</li>
           <li>Tokens, airdrops or any other digital asset.</li>
@@ -892,31 +892,32 @@ def build_sponsorship(product: dict, stats: dict) -> str:
         <div><dt>Nature</dt><dd>A sponsorship paid to {esc(profile['organization'])} for the program. Not a loan, a purchase of securities or digital assets, or a charitable
           contribution. {esc(profile['organization'])} is not tax-exempt and promises no deduction.</dd></div>
         <div><dt>Use of funds</dt><dd>Only the budget above, in step order, from an account or wallet used only for the program.
-          Up to 15% of a line may move to another line. Every change is reported.</dd></div>
+          Up to 15% of a line may move to another line. Every change is reported. Funds unspent at the end of the year carry into a continuation of the program.</dd></div>
         <div><dt>Reporting</dt><dd>Public reports within 30 days of each quarter-end and within 60 days of the end of the program year.
           Sponsors are named only with their written consent.</dd></div>
-        <div><dt>Refunds</dt><dd>A pro-rata share of unspent funds if the program stops early, and the held-funds refund described above.
-          At the end of the year, unspent funds roll into a continuation unless the sponsor asks for a refund within 30 days of the final report.</dd></div>
+        <div><dt>Payment</dt><dd>One payment of the full amount, in USDC on the Solana network. The sponsor pays first, then signs and emails the agreement;
+          {esc(profile['organization'])} countersigns and returns it.</dd></div>
         <div><dt>Independence</dt><dd>{esc(profile['organization'])} alone decides research direction, methods, results and publication.
           Credit is not endorsement. No result, schedule or discovery is guaranteed.</dd></div>
-        <div><dt>Compliance</dt><dd>Sanctions and source-of-funds screening comes before payment instructions are issued.
-          {esc(profile['organization'])} may decline or return any payment.</dd></div>
+        <div><dt>Compliance</dt><dd>Sanctions and source-of-funds screening applies to every sponsor.
+          A payment that does not pass it does not take effect as a sponsorship.</dd></div>
       </dl>
     </div>
   </section>
   <section class="band" id="how-to-sponsor" aria-labelledby="how-title">
     <div class="shell">
-      <div class="section-heading"><p class="eyebrow">04 / How to sponsor</p><h2 id="how-title">Five steps, all by email.</h2></div>
+      <div class="section-heading"><p class="eyebrow">04 / How to sponsor</p><h2 id="how-title">Five steps. One payment.</h2></div>
       <ol class="sponsor-steps">
         <li><strong>Write to us</strong><p>Email <a href="{esc(mailto)}">{esc(email)}</a> with your name or organization and the amount you have in mind.</p></li>
-        <li><strong>Review and sign</strong><p>Read the <a href="{esc(agreement)}">Research Sponsorship Agreement</a> and sign it.</p></li>
-        <li><strong>Screening</strong><p>We complete the sanctions and source-of-funds check.</p></li>
-        <li><strong>Pay</strong><p>Payment instructions arrive only by email, after signing: USDC on one named network, or bank wire.</p></li>
-        <li><strong>Receipt and credit</strong><p>You receive a written receipt, the quarterly reports and the credit you chose.</p></li>
+        <li><strong>Get the agreement</strong><p>We email you the <a href="{esc(agreement)}">Research Sponsorship Agreement</a>. The payment address is printed in it.</p></li>
+        <li><strong>Pay once</strong><p>Send the full amount in one USDC transfer on the Solana network to that address.</p></li>
+        <li><strong>Sign and send</strong><p>Sign the agreement and email it back with the transaction signature.</p></li>
+        <li><strong>Countersigned copy</strong><p>We countersign and return it. Credit and quarterly reports follow.</p></li>
       </ol>
       <div class="sponsor-callout" role="note"><p><strong>Never send funds to an address you found elsewhere.</strong>
-        {esc(profile['name'])} does not publish a payment address on its website, social media or messaging apps. The only valid payment
-        instructions come by email from <a href="{esc(mailto)}">{esc(email)}</a> after a signed agreement.</p></div>
+        {esc(profile['name'])} does not publish a payment address on its website, social media or messaging apps. The only valid address is the one
+        printed in the agreement that {esc(profile['organization'])} emails to you from <a href="{esc(mailto)}">{esc(email)}</a>.
+        If in doubt, confirm it with us through a second channel before you send.</p></div>
       <div class="actions sponsor-actions"><a class="button button--primary" href="{esc(mailto)}">Email about sponsoring</a>
         <a class="button" href="{esc(agreement)}">Read the agreement (PDF)</a></div>
     </div>
@@ -928,8 +929,8 @@ def build_sponsorship(product: dict, stats: dict) -> str:
         <article class="research-card"><p class="eyebrow">PDF · 3 pages</p><h3>{esc(SPONSORSHIP_PDFS[0][1])}</h3>
           <p>The program, the budget and the terms on three pages.</p>
           <div class="card-links"><a href="{esc(prospectus)}">Download the prospectus</a></div></article>
-        <article class="research-card"><p class="eyebrow">PDF · 3 pages</p><h3>{esc(SPONSORSHIP_PDFS[1][1])}</h3>
-          <p>Sponsor details, twelve clauses, Exhibit A with the budget, and signature blocks.</p>
+        <article class="research-card"><p class="eyebrow">PDF · 2 pages</p><h3>{esc(SPONSORSHIP_PDFS[1][1])}</h3>
+          <p>Sponsor details, the payment box, the terms, Exhibit A with the budget, and signature blocks.</p>
           <div class="card-links"><a href="{esc(agreement)}">Download the agreement</a></div></article>
       </div>
       <h3 class="sponsor-subhead" id="recipient">Who receives the funds</h3>
