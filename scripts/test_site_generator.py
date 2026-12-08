@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import site_generator
 
@@ -208,6 +212,75 @@ Inputs:
         for path, _label in site_generator.PUBLIC_PAGES:
             url = f"{origin}/{path}" if path else f"{origin}/"
             self.assertIn(f"<loc>{url}</loc>", sitemap)
+
+    def test_sponsorship_terms_are_internally_consistent(self) -> None:
+        site_generator.validate_sponsorship_terms()
+        lines = {
+            code: amount
+            for code, _label, amount, _items in site_generator.SPONSORSHIP_BUDGET
+        }
+        self.assertEqual(sum(lines.values()), site_generator.SPONSORSHIP_TOTAL)
+        self.assertEqual(
+            [step[1] for step in site_generator.SPONSORSHIP_STEPS],
+            [25_000, 91_000, 100_000],
+        )
+
+    def test_sponsorship_terms_fail_closed_when_figures_disagree(self) -> None:
+        with mock.patch.object(site_generator, "SPONSORSHIP_TOTAL", 100_001):
+            with self.assertRaisesRegex(ValueError, "sum to the program total"):
+                site_generator.validate_sponsorship_terms()
+        broken_steps = (
+            site_generator.SPONSORSHIP_STEPS[0],
+            ("Step 2", 90_000, 65_000, "Own compute", "text"),
+            site_generator.SPONSORSHIP_STEPS[2],
+        )
+        with mock.patch.object(site_generator, "SPONSORSHIP_STEPS", broken_steps):
+            with self.assertRaisesRegex(ValueError, "funding steps must follow"):
+                site_generator.validate_sponsorship_terms()
+
+    def test_sponsorship_page_promises_no_return_and_publishes_no_payment_address(self) -> None:
+        product = site_generator.load_json(site_generator.PRODUCT_PATH)
+        stats = site_generator.load_json(site_generator.STATS_PATH)
+        page = site_generator.build_sponsorship(product, stats)
+
+        self.assertIn("no financial bonus", page)
+        self.assertIn("not an investment", page)
+        self.assertIn("Never send funds to an address you found elsewhere", page)
+        self.assertIn(product["research_program"]["contact_email"], page)
+        self.assertNotIn("<form", page)
+        self.assertNotRegex(page, r"\b0x[0-9a-fA-F]{40}\b")
+        self.assertNotRegex(page, r"\b(?:bc1|[13])[a-km-zA-HJ-NP-Z1-9]{25,60}\b")
+        self.assertNotRegex(page, r"\b[1-9A-HJ-NP-Za-km-z]{32,44}\b")
+        for path, _label in site_generator.SPONSORSHIP_PDFS:
+            self.assertIn(f'href="{path}"', page)
+
+    def test_sponsorship_pdfs_carry_the_published_budget(self) -> None:
+        pdftotext = shutil.which("pdftotext")
+        if pdftotext is None:
+            self.skipTest("pdftotext is not available")
+        amounts = {site_generator.money(site_generator.SPONSORSHIP_TOTAL)}
+        for _code, _label, amount, items in site_generator.SPONSORSHIP_BUDGET:
+            amounts.add(site_generator.money(amount))
+            amounts.update(
+                site_generator.money(value) for _text, value in items if value is not None
+            )
+        amounts.update(
+            site_generator.money(step[1]) for step in site_generator.SPONSORSHIP_STEPS
+        )
+        root = Path(__file__).resolve().parent.parent
+        for relative, _label in site_generator.SPONSORSHIP_PDFS:
+            text = subprocess.run(
+                [pdftotext, str(root / relative), "-"],
+                check=True, capture_output=True, text=True, encoding="utf-8",
+            ).stdout
+            with self.subTest(pdf=relative):
+                for amount in sorted(amounts):
+                    self.assertIn(amount, text)
+                self.assertNotRegex(
+                    text,
+                    r"\b\d{2,5}\s+[A-Z][A-Za-z]+\s+(?:Ave|Avenue|St|Street|Rd|Road|Blvd|Dr|Drive|Ln|Lane|Way|Ct|Court)\b",
+                    "the PDFs must not publish a street address",
+                )
 
     def test_shared_navigation_escapes_repository_url_attributes(self) -> None:
         repository_url = 'https://github.com/example/repo?x=1&next="quoted"'

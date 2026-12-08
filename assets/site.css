@@ -3482,3 +3482,53 @@ body[data-page="research-os"] .hero .section-note { color: var(--on-dark-muted) 
   .protocol-details__body { padding: 0 20px 20px; }
   .research-snapshot strong { font-size: 1.6rem; }
 }
+
+/* Research sponsorship: budget table, funding steps and sponsor terms. */
+.data-table--budget { min-width: 560px; }
+.data-table--budget th[scope="col"]:first-child { width: 4.5rem; }
+.data-table .num { text-align: right; white-space: nowrap; }
+.data-table--budget tbody th[scope="row"] { color: var(--navy); font-size: .95rem; letter-spacing: 0; text-transform: none; }
+.data-table--budget td strong { color: var(--ink); font-size: .95rem; }
+.data-table--budget td.num { font-weight: 800; color: var(--ink); }
+.data-table tfoot th, .data-table tfoot td { background: var(--navy); color: var(--on-dark); font-weight: 850; border-bottom: 0; }
+.data-table--budget tfoot td, .data-table--budget tfoot td.num { color: var(--on-dark); font-weight: 850; }
+.data-table tfoot th { letter-spacing: 0; text-transform: none; font-size: .86rem; }
+.budget-notes { margin: 18px 0 0; padding: 0; list-style: none; font-size: .88rem; color: var(--muted); }
+.budget-notes li + li { margin-top: 6px; }
+.sponsor-subhead { margin: 48px 0 18px; font-size: 1.35rem; }
+.sponsor-figure, .research-card .sponsor-figure { margin: 0 0 8px; font-size: 2.1rem; line-height: 1.1; font-weight: 900; color: var(--navy); }
+.sponsor-figure small, .research-card .sponsor-figure small { margin-left: 4px; font-size: .85rem; font-weight: 800; color: var(--muted); }
+.sponsor-rule { margin: 24px 0 36px; font-size: .95rem; color: var(--ink-soft); }
+.sponsor-yes { border-top: 4px solid var(--green); }
+.sponsor-no { border-top: 4px solid var(--red); }
+.research-card ul { margin: 0; padding-left: 1.2rem; color: var(--ink-soft); font-size: .97rem; }
+.research-card li + li { margin-top: 10px; }
+.sponsor-commitments { margin: 24px 0; padding-left: 1.3rem; }
+.sponsor-commitments li + li { margin-top: 14px; }
+.sponsor-terms { margin: 0; }
+.sponsor-terms dd { font-weight: 500; color: var(--ink-soft); }
+.sponsor-terms dt { font-weight: 800; color: var(--ink); }
+.sponsor-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; counter-reset: sponsor-step; }
+.sponsor-steps li { min-width: 0; counter-increment: sponsor-step; }
+.sponsor-steps li::before { content: counter(sponsor-step); display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-bottom: 12px; border-radius: 50%; background: var(--blue); color: #ffffff; font-weight: 900; }
+.sponsor-steps strong { display: block; margin-bottom: 6px; }
+.sponsor-steps p { margin: 0; color: var(--ink-soft); font-size: .93rem; }
+.sponsor-callout { margin-top: 40px; padding: 22px 26px; border-radius: var(--radius-md); background: var(--navy); color: var(--on-dark-muted); }
+.sponsor-callout p { margin: 0; }
+.sponsor-callout strong { color: #ffffff; }
+.sponsor-callout a { color: var(--blue-bright); }
+.sponsor-actions { margin: 28px 0 0; }
+.sponsor-fineprint { max-width: 90ch; margin: 36px 0 0; font-size: .86rem; color: var(--muted); }
+@media (max-width: 920px) {
+  .sponsor-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .sponsor-steps { grid-template-columns: 1fr; }
+  .sponsor-figure, .research-card .sponsor-figure { font-size: 1.8rem; }
+  .sponsor-callout { padding: 18px 20px; }
+  /* Keep the Amount column on screen: drop Share and the forced minimum width on phones. */
+  .data-table--budget { min-width: 0; }
+  .data-table--budget th, .data-table--budget td { padding: 12px 10px; }
+  .data-table--budget th[scope="col"]:first-child { width: 2.4rem; }
+  .data-table--budget thead th:nth-child(4), .data-table--budget tbody td:nth-child(4), .data-table--budget tfoot td:nth-child(3) { display: none; }
+}

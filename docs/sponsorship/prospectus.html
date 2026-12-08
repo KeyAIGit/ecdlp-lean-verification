@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KeyAI Research Program 2027 Prospectus</title>
+<link rel="stylesheet" href="pdf.css">
+</head>
+<body>
+
+<!-- ============================ PAGE 1 : PROGRAM ============================ -->
+<section class="page" data-page="1">
+  <header class="ph"><img src="../../assets/logo-wordmark.png" alt="KeyAI"><span class="ph-title">Research Program 2027 &middot; Prospectus</span></header>
+
+  <div class="hero">
+    <p class="eyebrow">Independent research &middot; Program 2027 &middot; Research sponsorship</p>
+    <h1>Twelve months of research anyone can check.</h1>
+    <p class="lede">KeyAI Research publishes machine-checked mathematics in elliptic-curve cryptography. We are seeking <strong>$100,000 in research sponsorship</strong> to run the work full-time on dedicated compute. AI models draft. The Lean&nbsp;4 kernel decides. Every result, and every failure, is published.</p>
+  </div>
+
+  <div class="stats" role="group" aria-label="Public record">
+    <div><strong>{{ledger_rows}}</strong><span>ledger rows, each linked to its Lean source</span></div>
+    <div><strong>~{{distinct_results}}</strong><span>distinct kernel-checked results</span></div>
+    <div><strong>0</strong><span><code style="font-family:inherit">sorry</code> in the built library</span></div>
+    <div><strong>0</strong><span>custom axioms</span></div>
+  </div>
+  <p class="small stats-note">Repository snapshot of {{as_of}}; counts follow the canonical status file. Anyone can rebuild the library and re-check every figure. The Lean kernel, not this document, is the judge.</p>
+
+  <div class="body" style="margin-top:0.2in">
+    <div class="cols cols--a">
+      <div>
+        <div class="sec-head"><p class="eyebrow">What the program delivers</p><h2 class="sec">Five commitments, each one measurable.</h2></div>
+        <ol class="commit">
+          <li><strong>Four quarterly public reports,</strong> each within 30&nbsp;days of quarter-end: money received and spent by budget line, what the kernel accepted, what failed or was stopped, and the next decision.</li>
+          <li><strong>Kernel-checked or not at all.</strong> A result enters the public ledger only after the Lean kernel accepts it in continuous integration. The no-<code style="font-family:inherit">sorry</code> and no-custom-axiom gates stay green at every quarter-end.</li>
+          <li><strong>Every outcome retained.</strong> Bounded experiments and negative results are published with their scope, validator and budget. Nothing is removed to look better.</li>
+          <li><strong>Reproducible by anyone.</strong> The verified library is rebuilt from a clean checkout each quarter and the log is published, with compute logs and costs.</li>
+          <li><strong>Open by default.</strong> Original work stays Apache-2.0 in the public repository.</li>
+        </ol>
+        <p class="small" style="margin-top:2pt">Research routes are chosen only by dated decisions recorded in the public repository. Funding pre-authorizes no experiment and sets no outcome.</p>
+      </div>
+
+      <div style="display:grid;gap:0.14in;align-content:start">
+        <div class="box box--not">
+          <h3>What we do not do</h3>
+          <ul>
+            <li>No wallet or private-key recovery services are offered.</li>
+            <li>No claim of a secp256k1 break or an ECDLP solution, and no breakthrough is promised. A funded year may end in negative results. We publish them.</li>
+            <li>No work on third-party keys, accounts, funds or systems. Experiments use synthetic or published instances only.</li>
+            <li>Sponsors do not direct research, results or publication.</li>
+          </ul>
+        </div>
+        <div class="box box--note">
+          <h3>Who receives the funds</h3>
+          <dl class="who">
+            <dt>Recipient</dt><dd>RFID INC (Delaware, United States), doing business as KeyAI Research</dd>
+            <dt>Project lead</dt><dd>Bekzad Dzhanpolatov, founder</dd>
+            <dt>Public record</dt><dd>{{repo_label}}</dd>
+            <dt>Contact</dt><dd>ceo@keyai.org</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="pf"><span>KeyAI Research &middot; operated by RFID INC &middot; keyai.org &middot; ceo@keyai.org</span><span>Page 1 of 3</span></footer>
+</section>
+
+<!-- ============================ PAGE 2 : BUDGET ============================ -->
+<section class="page" data-page="2">
+  <header class="ph"><img src="../../assets/logo-wordmark.png" alt="KeyAI"><span class="ph-title">Research Program 2027 &middot; Prospectus</span></header>
+
+  <div class="body page-title">
+    <p class="eyebrow">Budget and funding steps</p>
+    <h1>Where every dollar goes.</h1>
+    <p class="sub">$100,000 over twelve months. The lines match Exhibit&nbsp;A of the Research Sponsorship Agreement.</p>
+
+    <table class="budget">
+      <thead><tr><th>Line</th><th>What it pays for</th><th class="num">Amount</th><th class="num">Share</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="2">A &nbsp;Owned compute server (one-time)</td><td class="num">$52,500</td><td class="num">52.5%</td></tr>
+        <tr><td></td><td class="item">2&times; NVIDIA RTX PRO 6000 Blackwell Max-Q, 192&nbsp;GB GDDR7 in total</td><td class="num">$31,000</td><td class="num"></td></tr>
+        <tr><td></td><td class="item">4U platform: AMD EPYC 64-core, 512&nbsp;GB DDR5 ECC, 2&times;4&nbsp;TB NVMe, 10&nbsp;GbE, IPMI</td><td class="num">$16,000</td><td class="num"></td></tr>
+        <tr><td></td><td class="item">California sales tax, rackmount rails, insured freight</td><td class="num">$5,500</td><td class="num"></td></tr>
+
+        <tr class="grp"><td colspan="2">B &nbsp;Model access and burst compute (12 months)</td><td class="num">$25,000</td><td class="num">25.0%</td></tr>
+        <tr><td></td><td class="item">Frontier-model APIs for proof strategy and hypothesis review (drafts, never evidence)</td><td class="num">$15,000</td><td class="num"></td></tr>
+        <tr><td></td><td class="item">On-demand cloud GPU bursts for fine-tuning and large sweeps</td><td class="num">$10,000</td><td class="num"></td></tr>
+
+        <tr class="grp"><td colspan="2">C &nbsp;Colocation, Fremont, CA (12 months)</td><td class="num">$8,500</td><td class="num">8.5%</td></tr>
+        <tr><td></td><td class="item">Cabinet with power and a 1&nbsp;Gbps uplink, about $600 per month</td><td class="num">$7,200</td><td class="num"></td></tr>
+        <tr><td></td><td class="item">Setup, cross-connects, remote hands</td><td class="num">$1,300</td><td class="num"></td></tr>
+
+        <tr class="grp"><td colspan="2">D &nbsp;Backups and maintenance (12 months)</td><td class="num">$5,000</td><td class="num">5.0%</td></tr>
+        <tr><td></td><td class="item">Off-site encrypted backups, dataset storage, automated test pipelines</td><td class="num">$2,000</td><td class="num"></td></tr>
+        <tr><td></td><td class="item">Spares, replacement drives, optics, minor upgrades</td><td class="num">$3,000</td><td class="num"></td></tr>
+
+        <tr class="grp"><td colspan="2">E &nbsp;Contingency reserve: tax, price and rate changes; any unspent balance follows the refund terms</td><td class="num">$9,000</td><td class="num">9.0%</td></tr>
+
+        <tr class="total"><td colspan="2">Total twelve-month program budget</td><td class="num">$100,000</td><td class="num">100.0%</td></tr>
+      </tbody>
+    </table>
+
+    <ul class="notes">
+      <li><strong>Line A.</strong> Sales tax is estimated at the Fremont rate of 10.25&ndash;10.75% on $47,000 of hardware ($4,818&ndash;$5,053); the rest covers rails and freight.</li>
+      <li><strong>Line C.</strong> About $600 per month is the published retail rate; the power allocation is confirmed in writing before hardware is ordered.</li>
+    </ul>
+
+    <div class="sec-head" style="margin-top:0.13in"><p class="eyebrow">Funding steps</p></div>
+    <div class="steps">
+      <div class="step"><p class="k">Step 1</p><p class="amt">$25,000<small>total</small></p><h3>Proof pipeline on rented compute</h3><p>Line&nbsp;B. Model APIs and cloud GPU bursts. No hardware is bought. Quarterly reporting starts.</p></div>
+      <div class="step"><p class="k">Step 2</p><p class="amt">$91,000<small>total · adds $66,000</small></p><h3>Own compute</h3><p>Lines&nbsp;A, C and D. Server, colocation, backups. Local provers and Lean builds run around the clock at near-zero marginal token cost.</p></div>
+      <div class="step"><p class="k">Step 3</p><p class="amt">$100,000<small>total · adds $9,000</small></p><h3>Full program</h3><p>Line&nbsp;E. A contingency reserve for tax, price and rate changes.</p></div>
+    </div>
+    <p class="rule"><strong>Hardware is ordered only after Step&nbsp;2 is funded.</strong> Funds above Step&nbsp;1 and below Step&nbsp;2 stay unspent; if Step&nbsp;2 is not reached within 180&nbsp;days of the first payment, each sponsor may request a pro-rata refund of its held amount.</p>
+
+    <div class="cols cols--eq" style="margin-top:0.12in">
+      <div class="box box--note">
+        <h3>Two-tier operating model</h3>
+        <p>The owned server runs around the clock for open-weight Lean provers, Lean&nbsp;4 builds, and algebraic and lattice workloads on synthetic and published instances, at near-zero marginal token cost. Frontier APIs are the strategic reviewer; cloud clusters absorb training spikes.</p>
+      </div>
+      <div class="box box--note">
+        <h3>Why colocation, not a home rack</h3>
+        <p>A Fremont cabinet gives industrial cooling, redundant power, 24/7 badge access and remote management (IPMI/BMC). A home 120&nbsp;V/15&nbsp;A circuit allows only 1,440&nbsp;W continuous, and at roughly $0.37&ndash;$0.55 per kWh a 1.2&ndash;1.5&nbsp;kW load costs about $320&ndash;$600 a month in electricity alone, before cooling.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="pf"><span>KeyAI Research &middot; operated by RFID INC &middot; keyai.org &middot; ceo@keyai.org</span><span>Page 2 of 3</span></footer>
+</section>
+
+<!-- ============================ PAGE 3 : TERMS ============================ -->
+<section class="page" data-page="3">
+  <header class="ph"><img src="../../assets/logo-wordmark.png" alt="KeyAI"><span class="ph-title">Research Program 2027 &middot; Prospectus</span></header>
+
+  <div class="body page-title">
+    <p class="eyebrow">Sponsorship terms</p>
+    <h1>What sponsors receive. And what they do not.</h1>
+    <p class="sub">A research sponsorship is not an investment and not a charitable gift. There is no financial bonus for early or larger sponsors.</p>
+
+    <div class="cols cols--eq" style="margin-top:0.12in">
+      <div class="box box--yes">
+        <h3>Sponsors receive</h3>
+        <ul>
+          <li>Named credit on the program page and in each quarterly report, if they choose it.</li>
+          <li>The quarterly report: receipts, spending by line, results and failures.</li>
+          <li>Written answers to reasonable technical questions about the published work.</li>
+          <li>A pro-rata refund of unspent funds if the program stops early.</li>
+        </ul>
+      </div>
+      <div class="box box--not">
+        <h3>Sponsors do not receive</h3>
+        <ul>
+          <li>Equity, ownership, a debt claim, or a share of profit or revenue.</li>
+          <li>Tokens, airdrops or any other digital asset.</li>
+          <li>Discounts, priority or exclusive access, or early access to results.</li>
+          <li>Licence or intellectual-property rights beyond the public open-source licences.</li>
+          <li>Control over direction, results or publication; board or advisory seats.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:0.15in"><p class="eyebrow">The terms in brief</p></div>
+    <table class="terms">
+      <tr><td>Nature</td><td>A sponsorship paid to RFID INC for the Program. Not a loan, a purchase of securities or digital assets, or a charitable contribution. RFID INC is not tax-exempt and promises no deduction.</td></tr>
+      <tr><td>Use of funds</td><td>Only the budget on page&nbsp;2, in step order, from an account or wallet used only for the Program. Up to 15% of a line may move to another line. Every change is reported.</td></tr>
+      <tr><td>Reporting</td><td>Public reports within 30&nbsp;days of each quarter-end and within 60&nbsp;days of the end of the program year. Sponsors are named only with their written consent.</td></tr>
+      <tr><td>Refunds</td><td>A pro-rata share of unspent funds if the program stops early, and the held-funds refund described on page&nbsp;2. At the end of the year, unspent funds roll into a continuation unless the sponsor asks for a refund within 30&nbsp;days of the final report.</td></tr>
+      <tr><td>Independence</td><td>RFID INC alone decides research direction, methods, results and publication. Credit is not endorsement. No result, schedule or discovery is guaranteed.</td></tr>
+      <tr><td>Compliance</td><td>Sanctions and source-of-funds screening comes before payment instructions are issued. RFID INC may decline or return any payment.</td></tr>
+    </table>
+
+    <div class="sec-head" style="margin-top:0.15in"><p class="eyebrow">How to sponsor</p></div>
+    <ol class="how">
+      <li><strong>Write to us</strong>Email ceo@keyai.org with your name or organization and the amount you have in mind.</li>
+      <li><strong>Review and sign</strong>Read the Research Sponsorship Agreement at keyai.org/sponsorship.html and sign it.</li>
+      <li><strong>Screening</strong>We complete the sanctions and source-of-funds check.</li>
+      <li><strong>Pay</strong>Payment instructions arrive only by email, after signing: USDC on one named network, or bank wire.</li>
+      <li><strong>Receipt and credit</strong>You receive a written receipt, the quarterly reports and the credit you chose.</li>
+    </ol>
+
+    <div class="callout"><strong>Never send funds to an address you found elsewhere.</strong> KeyAI does not publish a payment address on its website, social media or messaging apps. The only valid instructions come by email from ceo@keyai.org after a signed agreement.</div>
+
+    <p class="small" style="margin-top:0.1in">This document describes a research sponsorship program. It is not an offer or solicitation to buy securities or digital assets, a charitable solicitation, or legal, tax or financial advice. Research can fail and no result can be guaranteed. Budget figures are estimates from published 2026 prices; actual spending is reported against them each quarter.</p>
+  </div>
+
+  <footer class="pf"><span>KeyAI Research &middot; operated by RFID INC &middot; keyai.org &middot; ceo@keyai.org</span><span>Page 3 of 3</span></footer>
+</section>
+
+</body>
+</html>

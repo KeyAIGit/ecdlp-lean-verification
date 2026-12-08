@@ -89,6 +89,7 @@ class PublicSiteTests(unittest.TestCase):
             site_generator.TERMS_PATH: site_generator.build_terms(product),
             site_generator.SECURITY_PATH: site_generator.build_security(product),
             site_generator.CONTACT_PATH: site_generator.build_contact(product),
+            site_generator.SPONSORSHIP_PATH: site_generator.build_sponsorship(product, stats),
             site_generator.RESULTS_PATH: site_generator.build_results(
                 product,
                 verified_index,

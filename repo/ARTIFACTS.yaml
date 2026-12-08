@@ -155,6 +155,7 @@ classes:
       - terms.html
       - security.html
       - contact.html
+      - sponsorship.html
       - robots.txt
       - sitemap.xml
       - bundles/MANIFEST.json
@@ -266,6 +267,7 @@ classes:
       - terms.html
       - security.html
       - contact.html
+      - sponsorship.html
       - robots.txt
       - sitemap.xml
       - assets/
@@ -477,6 +479,7 @@ allowed_overlap_paths:
   - terms.html
   - security.html
   - contact.html
+  - sponsorship.html
   - robots.txt
   - sitemap.xml
   - llms.txt

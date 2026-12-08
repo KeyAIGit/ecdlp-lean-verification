@@ -92,6 +92,7 @@ SITE_ARTIFACTS = [
     "terms.html",
     "security.html",
     "contact.html",
+    "sponsorship.html",
     "robots.txt",
     "sitemap.xml",
 ]
