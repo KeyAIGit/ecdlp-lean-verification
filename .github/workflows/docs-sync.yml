@@ -245,6 +245,13 @@ jobs:
           # Engine validators resolve frozen provenance commits.
           fetch-depth: 0
 
+      # The GLV-Semaev certificate records python_major_minor "3.12". ubuntu-latest now resolves
+      # to Ubuntu 26.04, whose system python3 is 3.14, so that step reported a stale certificate.
+      # Pin the interpreter the certificate was produced with; the gate itself is unchanged.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       # ---- regenerate every derived artifact from its real source, in dependency order ----
       - name: Stats + badge (data/stats.json, badges/theorems.json)
         run: python3 scripts/gen_stats.py
