@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import site_generator
+
+# USDC on Solana mainnet (Circle). The only 32-44 character token the public PDFs may print.
+USDC_SOLANA_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+# "refund", "refunds", "refunded" and "refunding" are promises; "non-refundable" is not.
+REFUND_PROMISE = r"(?i)\brefund(?:s|ed|ing)?\b"
 
 
 class TaskParserTests(unittest.TestCase):
@@ -208,6 +217,99 @@ Inputs:
         for path, _label in site_generator.PUBLIC_PAGES:
             url = f"{origin}/{path}" if path else f"{origin}/"
             self.assertIn(f"<loc>{url}</loc>", sitemap)
+
+    def test_sponsorship_terms_are_internally_consistent(self) -> None:
+        site_generator.validate_sponsorship_terms()
+        lines = {
+            code: amount
+            for code, _label, amount, _items in site_generator.SPONSORSHIP_BUDGET
+        }
+        self.assertEqual(sum(lines.values()), site_generator.SPONSORSHIP_TOTAL)
+        self.assertEqual(
+            [step[1] for step in site_generator.SPONSORSHIP_STEPS],
+            [25_000, 91_000, 100_000],
+        )
+
+    def test_sponsorship_terms_fail_closed_when_figures_disagree(self) -> None:
+        with mock.patch.object(site_generator, "SPONSORSHIP_TOTAL", 100_001):
+            with self.assertRaisesRegex(ValueError, "sum to the program total"):
+                site_generator.validate_sponsorship_terms()
+        broken_steps = (
+            site_generator.SPONSORSHIP_STEPS[0],
+            ("Step 2", 90_000, 65_000, "Own compute", "text"),
+            site_generator.SPONSORSHIP_STEPS[2],
+        )
+        with mock.patch.object(site_generator, "SPONSORSHIP_STEPS", broken_steps):
+            with self.assertRaisesRegex(ValueError, "funding steps must follow"):
+                site_generator.validate_sponsorship_terms()
+
+    def test_sponsorship_page_promises_no_return_and_publishes_no_payment_address(self) -> None:
+        product = site_generator.load_json(site_generator.PRODUCT_PATH)
+        stats = site_generator.load_json(site_generator.STATS_PATH)
+        page = site_generator.build_sponsorship(product, stats)
+
+        self.assertIn("no financial bonus", page)
+        self.assertIn("not an investment", page)
+        self.assertIn("Never send funds to an address you found elsewhere", page)
+        self.assertIn(product["research_program"]["contact_email"], page)
+        self.assertNotIn("<form", page)
+        self.assertNotRegex(page, r"\b0x[0-9a-fA-F]{40}\b")
+        self.assertNotRegex(page, r"\b(?:bc1|[13])[a-km-zA-HJ-NP-Z1-9]{25,60}\b")
+        self.assertNotRegex(page, r"\b[1-9A-HJ-NP-Za-km-z]{32,44}\b")
+        self.assertNotRegex(page, REFUND_PROMISE, "the program promises no refund")
+        for path, _label in site_generator.SPONSORSHIP_PDFS:
+            self.assertIn(f'href="{path}"', page)
+
+        homepage = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+        self.assertIn("A sponsorship is not an investment and carries no financial return.", homepage)
+        self.assertNotRegex(homepage, REFUND_PROMISE, "the homepage promises no refund")
+
+    def test_sponsorship_pdfs_carry_the_published_budget(self) -> None:
+        pdftotext = shutil.which("pdftotext")
+        if pdftotext is None:
+            self.skipTest("pdftotext is not available")
+        product = site_generator.load_json(site_generator.PRODUCT_PATH)
+        stats = site_generator.load_json(site_generator.STATS_PATH)
+        page = site_generator.build_sponsorship(product, stats)
+
+        line_amounts = {site_generator.money(site_generator.SPONSORSHIP_TOTAL)}
+        item_amounts: set[str] = set()
+        for _code, _label, amount, items in site_generator.SPONSORSHIP_BUDGET:
+            line_amounts.add(site_generator.money(amount))
+            item_amounts.update(
+                site_generator.money(value) for _text, value in items if value is not None
+            )
+        line_amounts.update(
+            site_generator.money(step[1]) for step in site_generator.SPONSORSHIP_STEPS
+        )
+        # The prospectus itemizes every budget line; the two-page agreement carries the lines,
+        # the total and the funding steps.
+        prospectus, agreement = (path for path, _label in site_generator.SPONSORSHIP_PDFS)
+        expected = {
+            prospectus: (line_amounts | item_amounts, 3),
+            agreement: (line_amounts, 2),
+        }
+        root = Path(__file__).resolve().parent.parent
+        for relative, (amounts, pages) in expected.items():
+            text = subprocess.run(
+                [pdftotext, str(root / relative), "-"],
+                check=True, capture_output=True, text=True, encoding="utf-8",
+            ).stdout
+            with self.subTest(pdf=relative):
+                for amount in sorted(amounts):
+                    self.assertIn(amount, text)
+                self.assertEqual(text.count("\f"), pages, "the PDF must have the page count the site states")
+                self.assertIn(f"PDF \u00b7 {pages} pages", page)
+                self.assertNotRegex(
+                    text,
+                    r"\b\d{2,5}\s+[A-Z][A-Za-z]+\s+(?:Ave|Avenue|St|Street|Rd|Road|Blvd|Dr|Drive|Ln|Lane|Way|Ct|Court)\b",
+                    "the PDFs must not publish a street address",
+                )
+                self.assertNotRegex(text, REFUND_PROMISE, "the program promises no refund")
+                self.assertNotIn("pro-rata", text)
+                # The public form never prints a payment address; only the USDC mint is public.
+                wallets = set(re.findall(r"\b[1-9A-HJ-NP-Za-km-z]{32,44}\b", text)) - {USDC_SOLANA_MINT}
+                self.assertEqual(wallets, set(), "the public PDFs must not print a payment address")
 
     def test_shared_navigation_escapes_repository_url_attributes(self) -> None:
         repository_url = 'https://github.com/example/repo?x=1&next="quoted"'

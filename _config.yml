@@ -2,3 +2,4 @@
 # Current research notes, result sources and technical evidence remain available.
 exclude:
   - archive
+  - docs/sponsorship

@@ -7,12 +7,13 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+from urllib.parse import quote
 
 from ledger_utils import parse_researchos_ledger, strip_md
 from pilot_evidence import primary_dispositions, valid_second_projects
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSET_VERSION = "20260914-1"
+ASSET_VERSION = "20261208-1"
 
 PRODUCT_PATH = ROOT / "repo" / "PRODUCT_MODEL.json"
 PILOT_PATH = ROOT / "repo" / "PILOT_PROTOCOL.json"
@@ -40,6 +41,7 @@ PRIVACY_PATH = ROOT / "privacy.html"
 TERMS_PATH = ROOT / "terms.html"
 SECURITY_PATH = ROOT / "security.html"
 CONTACT_PATH = ROOT / "contact.html"
+SPONSORSHIP_PATH = ROOT / "sponsorship.html"
 ROBOTS_PATH = ROOT / "robots.txt"
 SITEMAP_PATH = ROOT / "sitemap.xml"
 CNAME_PATH = ROOT / "CNAME"
@@ -56,6 +58,7 @@ PUBLIC_PAGES = (
     ("terms.html", "Site use"),
     ("security.html", "Security reporting"),
     ("contact.html", "Contact"),
+    ("sponsorship.html", "Research sponsorship"),
     ("explore.html", "ECDLP route map"),
     ("dashboard.html", "Technical workspace"),
     ("pilot.html", "Review and pilot archive"),
@@ -352,6 +355,7 @@ def site_footer(product: dict) -> str:
       <a href="terms.html">Site use</a>
       <a href="security.html">Security reporting</a>
       <a href="contact.html">Contact</a>
+      <a href="sponsorship.html">Research sponsorship</a>
       <a href="{esc(f'{repository}/blob/main/LICENSING.md')}">Licensing</a>
       <a href="{esc(repository)}">Repository</a>
     </nav>
@@ -479,6 +483,17 @@ def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
         <p>Research OS connects those records in a public reference deployment. A hosted multi-project product is not yet available.</p>
         <div class="actions"><a class="button" href="research-os.html">Explore Research OS</a>
           <a href="dashboard.html">Open the technical workspace</a></div></div>
+    </div>
+  </section>
+  <section class="band" id="sponsorship" aria-labelledby="sponsorship-title">
+    <div class="shell editorial-split">
+      <div><p class="eyebrow">Research sponsorship · Program 2027</p><h2 id="sponsorship-title">Fund a year of<br>checkable research.</h2></div>
+      <div class="editorial-copy"><p>KeyAI Research is seeking {money(SPONSORSHIP_TOTAL)} in research sponsorship to run twelve months
+        of machine-checked mathematics on dedicated compute. Every result, and every failure, is published in the open repository.</p>
+        <p>Sponsors receive public credit if they choose it and the quarterly reports.
+        A sponsorship is not an investment and carries no financial return.</p>
+        <div class="actions"><a class="button button--primary" href="sponsorship.html">Read the Program 2027 prospectus</a>
+          <a href="{esc(SPONSORSHIP_PDFS[1][0])}">Sponsorship agreement (PDF)</a></div></div>
     </div>
   </section>
   <section class="band collaboration" id="collaboration">
@@ -676,6 +691,260 @@ def build_contact(product: dict) -> str:
     <div class="editorial-copy"><p>Founder and Project Lead: Bekzad Dzhanpolatov. For website operator information, see <a href="terms.html">Site use</a> and <a href="privacy.html">Privacy</a>.</p>
       <p><a href="about.html">About KeyAI Research</a> · <a href="{esc(site_origin())}">Official website</a> ·
       <a href="https://github.com/KeyAIGit">KeyAIGit public profile</a></p></div></div></section>""")
+
+
+# Research sponsorship (Program 2027). These are fixed program terms, not repository counts.
+# The prospectus and agreement PDFs in assets/ are built from docs/sponsorship/ and must carry
+# the same figures; validate_sponsorship_terms() and the site tests keep this block internally
+# consistent.
+SPONSORSHIP_TOTAL = 100_000
+SPONSORSHIP_PDFS = (
+    ("assets/keyai-research-program-2027-prospectus.pdf", "Program 2027 prospectus"),
+    ("assets/keyai-research-sponsorship-agreement.pdf", "Research Sponsorship Agreement, Form 1.1"),
+)
+# (line, label, amount, ((item, amount or None), ...))
+SPONSORSHIP_BUDGET = (
+    ("A", "Owned compute server (one-time)", 52_500, (
+        ("2× NVIDIA RTX PRO 6000 Blackwell Max-Q, 192 GB GDDR7 in total", 31_000),
+        ("4U platform: AMD EPYC 64-core, 512 GB DDR5 ECC, 2×4 TB NVMe, 10 GbE, IPMI", 16_000),
+        ("California sales tax, rackmount rails, insured freight", 5_500),
+    )),
+    ("B", "Model access and burst compute (12 months)", 25_000, (
+        ("Frontier-model APIs for proof strategy and hypothesis review (drafts, never evidence)", 15_000),
+        ("On-demand cloud GPU bursts for fine-tuning and large sweeps", 10_000),
+    )),
+    ("C", "Colocation, Fremont, CA (12 months)", 8_500, (
+        ("Cabinet with power and a 1 Gbps uplink, about $600 per month", 7_200),
+        ("Setup, cross-connects, remote hands", 1_300),
+    )),
+    ("D", "Backups and maintenance (12 months)", 5_000, (
+        ("Off-site encrypted backups, dataset storage, automated test pipelines", 2_000),
+        ("Spares, replacement drives, optics, minor upgrades", 3_000),
+    )),
+    ("E", "Contingency reserve", 9_000, (
+        ("Covers tax, price and rate changes. Anything unspent carries into a continuation of the program.", None),
+    )),
+)
+# (name, cumulative amount, increment over the previous step or None, title, text)
+SPONSORSHIP_STEPS = (
+    ("Step 1", 25_000, None, "Proof pipeline on rented compute",
+     "Line B. Model APIs and cloud GPU bursts. No hardware is bought. Quarterly reporting starts."),
+    ("Step 2", 91_000, 66_000, "Own compute",
+     "Lines A, C and D: server, colocation and backups. Local provers and Lean builds run around "
+     "the clock at near-zero marginal token cost."),
+    ("Step 3", 100_000, 9_000, "Full program",
+     "Line E. A contingency reserve for tax, price and rate changes."),
+)
+
+
+def money(value: int) -> str:
+    return f"${value:,}"
+
+
+def validate_sponsorship_terms() -> None:
+    """Fail the build if the published budget, items and funding steps disagree."""
+    lines = {code: amount for code, _label, amount, _items in SPONSORSHIP_BUDGET}
+    if sum(lines.values()) != SPONSORSHIP_TOTAL:
+        raise ValueError("sponsorship budget lines must sum to the program total")
+    for code, _label, amount, items in SPONSORSHIP_BUDGET:
+        priced = [value for _text, value in items if value is not None]
+        if priced and sum(priced) != amount:
+            raise ValueError(f"sponsorship line {code}: items must sum to the line amount")
+    step_one = lines["B"]
+    step_two = step_one + lines["A"] + lines["C"] + lines["D"]
+    step_three = step_two + lines["E"]
+    if tuple(step[1] for step in SPONSORSHIP_STEPS) != (step_one, step_two, step_three):
+        raise ValueError("sponsorship funding steps must follow the budget lines")
+    previous = 0
+    for name, cumulative, increment, _title, _text in SPONSORSHIP_STEPS:
+        if increment is not None and increment != cumulative - previous:
+            raise ValueError(f"sponsorship {name}: increment must equal the step difference")
+        previous = cumulative
+
+
+def sponsorship_budget_rows() -> str:
+    rows = []
+    for code, label, amount, items in SPONSORSHIP_BUDGET:
+        detail = "".join(
+            f"<small>{esc(text)}" + (f" · {money(value)}" if value is not None else "") + "</small>"
+            for text, value in items
+        )
+        rows.append(
+            f'<tr><th scope="row">{esc(code)}</th><td><strong>{esc(label)}</strong>{detail}</td>'
+            f'<td class="num">{money(amount)}</td>'
+            f'<td class="num">{amount * 100 / SPONSORSHIP_TOTAL:.1f}%</td></tr>'
+        )
+    return "\n          ".join(rows)
+
+
+def sponsorship_step_cards() -> str:
+    cards = []
+    for name, cumulative, increment, title, text in SPONSORSHIP_STEPS:
+        added = (
+            f" <small>total · adds {money(increment)}</small>" if increment is not None
+            else " <small>total</small>"
+        )
+        cards.append(
+            f'<article class="research-card"><p class="eyebrow">{esc(name)}</p>'
+            f'<p class="sponsor-figure">{money(cumulative)}{added}</p>'
+            f"<h3>{esc(title)}</h3><p>{esc(text)}</p></article>"
+        )
+    return "\n        ".join(cards)
+
+
+def build_sponsorship(product: dict, stats: dict) -> str:
+    validate_sponsorship_terms()
+    profile = product["research_program"]
+    email = profile["contact_email"]
+    mailto = f"mailto:{email}?subject=" + quote("Research sponsorship, Program 2027")
+    prospectus, agreement = (path for path, _label in SPONSORSHIP_PDFS)
+    recipient = f"{profile['organization']} ({profile['jurisdiction']}), doing business as {profile['name']}"
+    return editorial_page(product, "sponsorship", "Research sponsorship · Program 2027",
+        "Sponsor a year of checkable research.",
+        f"{profile['name']} is seeking {money(SPONSORSHIP_TOTAL)} in research sponsorship to run its machine-checked "
+        "mathematics program full-time for twelve months. Every result, and every failure, is published.", f"""
+  <section class="research-snapshot" aria-label="Current research record">
+    <div class="shell research-snapshot__inner">
+      <div><strong data-metric="ledger-rows">{stats['ledger_rows']}</strong><span>ECDLP ledger rows</span></div>
+      <div><strong data-metric="distinct-results">~{stats['distinct_results']}</strong><span>Distinct ECDLP results</span></div>
+      <div><strong>{stats['sorry_count']} / {stats['custom_axioms']}</strong><span>sorry / custom axioms in the built library</span></div>
+      <p>Counts follow the canonical status file. Anyone can rebuild the library and re-check every figure.<br><a href="results.html#evidence-guide-title">How to read the evidence</a></p>
+    </div>
+  </section>
+  <section class="band band--white" id="program" aria-labelledby="program-title">
+    <div class="shell editorial-split">
+      <div><p class="eyebrow">01 / The program</p><h2 id="program-title">Twelve months.<br>Five commitments.</h2></div>
+      <div class="editorial-copy">
+        <p>{esc(profile['name'])} publishes machine-checked mathematics in elliptic-curve cryptography. Program 2027 would fund twelve months
+          of full-time work on dedicated compute. AI models draft; the Lean 4 kernel decides.</p>
+        <ol class="sponsor-commitments">
+          <li><strong>Four quarterly public reports,</strong> each within 30 days of quarter-end: money received and spent by budget line,
+            what the kernel accepted, what failed or was stopped, and the next decision.</li>
+          <li><strong>Kernel-checked or not at all.</strong> A result enters the public ledger only after the Lean kernel accepts it in continuous
+            integration. The no-<code>sorry</code> and no-custom-axiom gates stay green at every quarter-end.</li>
+          <li><strong>Every outcome retained.</strong> Bounded experiments and negative results are published with their scope, validator and budget.
+            Nothing is removed to look better.</li>
+          <li><strong>Reproducible by anyone.</strong> The verified library is rebuilt from a clean checkout each quarter, and the log is published
+            with compute logs and costs.</li>
+          <li><strong>Open by default.</strong> Original work stays Apache-2.0 in the public repository.</li>
+        </ol>
+        <p class="scope-note">Research routes are chosen only by dated decisions recorded in the public repository. Funding pre-authorizes no
+          experiment and sets no outcome. No secp256k1 break or ECDLP solution is claimed or promised, and a funded year may end in negative results.
+          Kernel acceptance shows that a statement follows from its assumptions; it does not show that a model captures a real system or that an attack works.</p>
+        <p class="scope-note">The program offers no wallet or private-key recovery and does not touch third-party keys, accounts, funds or systems.
+          Without sponsorship, {esc(profile['name'])} continues as it is today: an independent initiative whose repository is updated occasionally.
+          The program year starts when Step 1 is funded.</p>
+      </div>
+    </div>
+  </section>
+  <section class="band" id="budget" aria-labelledby="budget-title">
+    <div class="shell">
+      <div class="section-heading"><p class="eyebrow">02 / Budget and funding steps</p><h2 id="budget-title">Where every dollar goes.</h2>
+        <p>{money(SPONSORSHIP_TOTAL)} over twelve months. The lines match Exhibit A of the Research Sponsorship Agreement.</p></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Program 2027 budget table"><table class="data-table data-table--budget">
+        <caption class="sr-only">Program 2027 twelve-month budget by line, with each amount and its share of the total</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">What it pays for</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Share</th></tr></thead>
+        <tbody>
+          {sponsorship_budget_rows()}
+        </tbody>
+        <tfoot><tr><th scope="row" colspan="2">Total twelve-month program budget</th><td class="num">{money(SPONSORSHIP_TOTAL)}</td><td class="num">100.0%</td></tr></tfoot>
+      </table></div>
+      <ul class="budget-notes">
+        <li><strong>Line A.</strong> Sales tax is estimated at the Fremont rate of 10.25–10.75% on $47,000 of hardware ($4,818–$5,053); the rest covers rails and freight.</li>
+        <li><strong>Line C.</strong> About $600 per month is the published retail rate; the power allocation is confirmed in writing before hardware is ordered.</li>
+      </ul>
+      <h3 class="sponsor-subhead" id="funding-steps">Funding steps</h3>
+      <div class="research-grid">
+        {sponsorship_step_cards()}
+      </div>
+      <p class="sponsor-rule"><strong>Hardware is ordered only after Step 2 is funded.</strong> Funds above Step 1 and below Step 2 stay unspent
+        in the program account until Step 2 is reached.</p>
+      <div class="research-grid research-grid--two">
+        <article class="research-card"><h3>Two-tier operating model</h3>
+          <p>The owned server runs around the clock for open-weight Lean provers, Lean 4 builds, and algebraic and lattice workloads on synthetic
+            and published instances, at near-zero marginal token cost. Frontier APIs are the strategic reviewer; cloud clusters absorb training spikes.</p></article>
+        <article class="research-card"><h3>Why colocation, not a home rack</h3>
+          <p>A Fremont cabinet gives industrial cooling, redundant power, 24/7 badge access and remote management (IPMI/BMC). A home 120&nbsp;V / 15&nbsp;A
+            circuit allows only 1,440&nbsp;W continuous, and at roughly $0.37–$0.55 per kWh a 1.2–1.5&nbsp;kW load costs about $320–$600 a month
+            in electricity alone, before cooling.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="band band--white" id="terms" aria-labelledby="terms-title">
+    <div class="shell">
+      <div class="section-heading"><p class="eyebrow">03 / Sponsorship terms</p><h2 id="terms-title">What sponsors receive. And what they do not.</h2>
+        <p>A research sponsorship is not an investment and not a charitable gift. There is no financial bonus for early or larger sponsors.</p></div>
+      <div class="research-grid research-grid--two">
+        <article class="research-card sponsor-yes"><h3>Sponsors receive</h3><ul>
+          <li>Named credit on the program page and in each quarterly report, if they choose it.</li>
+          <li>The quarterly report: receipts, spending by line, results and failures.</li>
+          <li>Written answers to reasonable technical questions about the published work.</li>
+          <li>A countersigned copy of the agreement as confirmation of payment.</li></ul></article>
+        <article class="research-card sponsor-no"><h3>Sponsors do not receive</h3><ul>
+          <li>Equity, ownership, a debt claim, or a share of profit or revenue.</li>
+          <li>Tokens, airdrops or any other digital asset.</li>
+          <li>Discounts, priority or exclusive access, or early access to results.</li>
+          <li>Licence or intellectual-property rights beyond the public open-source licences.</li>
+          <li>Control over direction, results or publication; board or advisory seats.</li></ul></article>
+      </div>
+      <h3 class="sponsor-subhead" id="terms-in-brief">The terms in brief</h3>
+      <dl class="profile-list sponsor-terms">
+        <div><dt>Nature</dt><dd>A sponsorship paid to {esc(profile['organization'])} for the program. Not a loan, a purchase of securities or digital assets, or a charitable
+          contribution. {esc(profile['organization'])} is not tax-exempt and promises no deduction.</dd></div>
+        <div><dt>Use of funds</dt><dd>Only the budget above, in step order, from an account or wallet used only for the program.
+          Up to 15% of a line may move to another line. Every change is reported. Funds unspent at the end of the year carry into a continuation of the program.</dd></div>
+        <div><dt>Reporting</dt><dd>Public reports within 30 days of each quarter-end and within 60 days of the end of the program year.
+          Sponsors are named only with their written consent.</dd></div>
+        <div><dt>Payment</dt><dd>One payment of the full amount, in USDC on the Solana network. The sponsor pays first, then signs and emails the agreement;
+          {esc(profile['organization'])} countersigns and returns it.</dd></div>
+        <div><dt>Independence</dt><dd>{esc(profile['organization'])} alone decides research direction, methods, results and publication.
+          Credit is not endorsement. No result, schedule or discovery is guaranteed.</dd></div>
+        <div><dt>Compliance</dt><dd>Sanctions and source-of-funds screening applies to every sponsor.
+          A payment that does not pass it does not take effect as a sponsorship.</dd></div>
+      </dl>
+    </div>
+  </section>
+  <section class="band" id="how-to-sponsor" aria-labelledby="how-title">
+    <div class="shell">
+      <div class="section-heading"><p class="eyebrow">04 / How to sponsor</p><h2 id="how-title">Five steps. One payment.</h2></div>
+      <ol class="sponsor-steps">
+        <li><strong>Write to us</strong><p>Email <a href="{esc(mailto)}">{esc(email)}</a> with your name or organization and the amount you have in mind.</p></li>
+        <li><strong>Get the agreement</strong><p>We email you the <a href="{esc(agreement)}">Research Sponsorship Agreement</a>. The payment address is printed in it.</p></li>
+        <li><strong>Pay once</strong><p>Send the full amount in one USDC transfer on the Solana network to that address.</p></li>
+        <li><strong>Sign and send</strong><p>Sign the agreement and email it back with the transaction signature.</p></li>
+        <li><strong>Countersigned copy</strong><p>We countersign and return it. Credit and quarterly reports follow.</p></li>
+      </ol>
+      <div class="sponsor-callout" role="note"><p><strong>Never send funds to an address you found elsewhere.</strong>
+        {esc(profile['name'])} does not publish a payment address on its website, social media or messaging apps. The only valid address is the one
+        printed in the agreement that {esc(profile['organization'])} emails to you from <a href="{esc(mailto)}">{esc(email)}</a>.
+        If in doubt, confirm it with us through a second channel before you send.</p></div>
+      <div class="actions sponsor-actions"><a class="button button--primary" href="{esc(mailto)}">Email about sponsoring</a>
+        <a class="button" href="{esc(agreement)}">Read the agreement (PDF)</a></div>
+    </div>
+  </section>
+  <section class="band band--white" id="documents" aria-labelledby="documents-title">
+    <div class="shell">
+      <div class="section-heading"><p class="eyebrow">05 / Documents and recipient</p><h2 id="documents-title">Read it before you write.</h2></div>
+      <div class="research-grid research-grid--two">
+        <article class="research-card"><p class="eyebrow">PDF · 3 pages</p><h3>{esc(SPONSORSHIP_PDFS[0][1])}</h3>
+          <p>The program, the budget and the terms on three pages.</p>
+          <div class="card-links"><a href="{esc(prospectus)}">Download the prospectus</a></div></article>
+        <article class="research-card"><p class="eyebrow">PDF · 2 pages</p><h3>{esc(SPONSORSHIP_PDFS[1][1])}</h3>
+          <p>Sponsor details, the payment box, the terms, Exhibit A with the budget, and signature blocks.</p>
+          <div class="card-links"><a href="{esc(agreement)}">Download the agreement</a></div></article>
+      </div>
+      <h3 class="sponsor-subhead" id="recipient">Who receives the funds</h3>
+      <dl class="profile-list sponsor-terms">
+        <div><dt>Recipient</dt><dd>{esc(recipient)}</dd></div>
+        <div><dt>Project lead</dt><dd>{esc(profile['founder'])}</dd></div>
+        <div><dt>Public record</dt><dd><a href="{esc(product['repository_url'])}">KeyAIGit research repository</a></dd></div>
+        <div><dt>Contact</dt><dd><a href="{esc(mailto)}">{esc(email)}</a></dd></div>
+      </dl>
+      <p class="sponsor-fineprint">This page describes a research sponsorship program. It is not an offer or solicitation to buy securities or
+        digital assets, a charitable solicitation, or legal, tax or financial advice. Research can fail and no result can be guaranteed. Budget
+        figures are estimates from published 2026 prices; actual spending is reported against them each quarter.</p>
+    </div>
+  </section>""")
 
 
 def build_privacy(product: dict) -> str:
@@ -1963,6 +2232,7 @@ def main() -> int:
     write_text(TERMS_PATH, build_terms(product))
     write_text(SECURITY_PATH, build_security(product))
     write_text(CONTACT_PATH, build_contact(product))
+    write_text(SPONSORSHIP_PATH, build_sponsorship(product, stats))
     write_text(INDEX_PATH, index)
     write_text(RESULTS_PATH, results_page)
     write_text(DASHBOARD_PATH, dashboard)
