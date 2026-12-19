@@ -93,6 +93,7 @@ SITE_ARTIFACTS = [
     "security.html",
     "contact.html",
     "sponsorship.html",
+    "ecdlp-explainer.html",
     "robots.txt",
     "sitemap.xml",
 ]

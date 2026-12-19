@@ -277,6 +277,10 @@
     {
       "path": "contact.html",
       "role": "Contact"
+    },
+    {
+      "path": "ecdlp-explainer.html",
+      "role": "Interactive educational explainer of the group law, scalar multiplication, the discrete-logarithm problem and the j = 0 endomorphism on toy copies of secp256k1; no cryptanalytic claim"
     }
   ],
   "research_program": {
