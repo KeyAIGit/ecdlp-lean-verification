@@ -32,3 +32,6 @@ _v02_validation/
 
 # Local source-only handoff reports.
 _source_handoff_demo/
+
+# Interactive ECDLP explainer: build cache for the pinned three.js download
+assets/explainer/src/.cache/

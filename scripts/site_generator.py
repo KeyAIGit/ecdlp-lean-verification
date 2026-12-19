@@ -13,7 +13,7 @@ from ledger_utils import parse_researchos_ledger, strip_md
 from pilot_evidence import primary_dispositions, valid_second_projects
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSET_VERSION = "20261208-1"
+ASSET_VERSION = "20261218-1"
 
 PRODUCT_PATH = ROOT / "repo" / "PRODUCT_MODEL.json"
 PILOT_PATH = ROOT / "repo" / "PILOT_PROTOCOL.json"
@@ -42,6 +42,8 @@ TERMS_PATH = ROOT / "terms.html"
 SECURITY_PATH = ROOT / "security.html"
 CONTACT_PATH = ROOT / "contact.html"
 SPONSORSHIP_PATH = ROOT / "sponsorship.html"
+EXPLAINER_PATH = ROOT / "ecdlp-explainer.html"
+EXPLAINER_APP_PATH = "assets/explainer/ecdlp-explainer.html"
 ROBOTS_PATH = ROOT / "robots.txt"
 SITEMAP_PATH = ROOT / "sitemap.xml"
 CNAME_PATH = ROOT / "CNAME"
@@ -59,6 +61,7 @@ PUBLIC_PAGES = (
     ("security.html", "Security reporting"),
     ("contact.html", "Contact"),
     ("sponsorship.html", "Research sponsorship"),
+    ("ecdlp-explainer.html", "Interactive ECDLP explainer"),
     ("explore.html", "ECDLP route map"),
     ("dashboard.html", "Technical workspace"),
     ("pilot.html", "Review and pilot archive"),
@@ -325,6 +328,7 @@ def site_header(product: dict) -> str:
       <a data-nav-page="research-os" href="research-os.html">Research OS</a>
       <a data-nav-page="about" href="about.html">About</a>
       <a data-nav-page="governance" href="governance.html">Governance</a>
+      <a data-nav-page="ecdlp-explainer" href="ecdlp-explainer.html">Explainer</a>
       <a data-nav-page="pilot" class="nav-cta" href="pilot.html">Review</a>
     </nav>
   </div>
@@ -346,6 +350,7 @@ def site_footer(product: dict) -> str:
       <a href="research-os.html">Research OS</a>
       <a href="{esc(repo_url(product, "repo/PRODUCT_MODEL.json"))}">Product model</a>
       <a href="explore.html">Detailed route map</a>
+      <a href="ecdlp-explainer.html">Interactive ECDLP explainer</a>
       <a href="dashboard.html">Technical workspace</a>
       <a href="pilot.html">Review the work</a>
       <a href="about.html">About</a>
@@ -472,7 +477,8 @@ def build_index(product: dict, pilot: dict, stats: dict, frontier: dict,
         including algebraic structure, proposed routes, and the evidence needed to evaluate them.</p>
         <p>A separate ResearchOS ledger contains reusable formal analysis and number theory.</p>
         <p class="scope-note">The repository does not solve ECDLP. No secp256k1 break or proof of the Riemann Hypothesis is claimed.</p>
-        <a href="research.html">Explore the research directions →</a></div>
+        <div class="actions"><a class="button" href="ecdlp-explainer.html">Open the interactive ECDLP explainer</a>
+          <a href="research.html">Explore the research directions →</a></div></div>
     </div>
   </section>
   <section class="band band--white" id="research-system" aria-labelledby="os-title">
@@ -533,6 +539,7 @@ def build_research(product: dict, decisions: dict, verified_index: dict) -> str:
       <p class="scope-note">No efficient unknown-target secp256k1 solver or validated subgeneric route is claimed.
       A scoped algebraic result does not establish a practical attack.</p>
       <div class="actions"><a class="button" href="explore.html">Explore the ECDLP route map</a>
+        <a href="ecdlp-explainer.html">Open the interactive explainer</a>
         <a href="research-scope.html">Read the research scope</a></div></div>
   </div></section>
   <section class="band" id="mathematics"><div class="shell editorial-split">
@@ -945,6 +952,38 @@ def build_sponsorship(product: dict, stats: dict) -> str:
         figures are estimates from published 2026 prices; actual spending is reported against them each quarter.</p>
     </div>
   </section>""")
+
+
+def build_explainer(product: dict) -> str:
+    app = EXPLAINER_APP_PATH
+    return editorial_page(product, "ecdlp-explainer", "Interactive explainer", "secp256k1 in miniature.",
+        "An interactive explainer of the elliptic-curve group law, scalar multiplication, the discrete-logarithm problem and the j = 0 endomorphism on small, fully enumerable copies of the secp256k1 curve. Educational toy curves only.", f"""
+  <section class="band band--white" id="explainer"><div class="shell">
+    <div class="section-heading section-heading--wide"><p class="eyebrow">Toy curves y² = x³ + 7 over F<sub>p</sub>, p ≤ 1200</p>
+      <h2 id="explainer-title">Every point drawn, every logarithm known.</h2>
+      <p>Drag the points, step through the constructions, switch between the lattice, the torus and the logarithm circle.
+        The interface is in English with a Russian toggle. <a href="{esc(app)}">Open the explainer full screen</a>.</p></div>
+    <iframe class="explainer-frame" src="{esc(app)}" title="Interactive ECDLP explainer" loading="lazy" allow="fullscreen"></iframe>
+    <p class="section-tail"><a href="{esc(app)}">Full-screen version →</a></p>
+  </div></section>
+  <section class="band" id="what-it-shows"><div class="shell editorial-split">
+    <div><p class="eyebrow">What it shows</p><h2>The same formulas as the real curve.</h2></div>
+    <div class="editorial-copy">
+      <p><strong>P + Q.</strong> The chord-and-tangent law over a finite field: the slope λ, the third intersection and the reflection y ↦ p − y, with division replaced by a modular inverse. The plane modulo p is also shown as a torus, on which the line is a genuine line wound λ times.</p>
+      <p><strong>k·G.</strong> Double-and-add read off the binary digits of k, with the operation count, so that the cost for a 256-bit scalar can be read from the toy.</p>
+      <p><strong>ECDLP.</strong> Baby-step giant-step on a hidden k, animated on the point cloud and on the circle of logarithms; the cost scaling to ≈ 2¹²⁸ steps for secp256k1 is stated next to the result.</p>
+      <p><strong>φ: β, λ.</strong> The endomorphism (x, y) ↦ (βx, y) of the j = 0 family, equal to multiplication by λ, together with a BigInt check of the real secp256k1 constants β and λ.</p>
+      <p>Presets include curves that behave like secp256k1 (prime order, p ≡ 1 mod 3) and deliberately weak relatives: anomalous curves (#E = p) and supersingular ones with embedding degree 2.</p>
+    </div>
+  </div></section>
+  <section class="band band--white" id="boundary"><div class="shell editorial-split">
+    <div><p class="eyebrow">What it is not</p><h2>A teaching aid, not evidence.</h2></div>
+    <div class="editorial-copy">
+      <p>Every logarithm on these pages is computed by exhaustion, which is possible only because the groups have at most a few thousand elements. Nothing shown here is an attack on secp256k1, and no observation on a toy curve transfers to the full-size curve.</p>
+      <p class="scope-note">The repository does not solve ECDLP. No efficient unknown-target secp256k1 solver is claimed. The verified results and their scope are documented on the <a href="results.html">results</a> and <a href="research-scope.html">research scope</a> pages.</p>
+      <p>The explainer is a single self-contained HTML file (three.js is embedded) and runs offline. Its sources and build script are published in the repository under <a href="{esc(repo_url(product, "assets/explainer/src/README.md"))}">assets/explainer/src</a>.</p>
+    </div>
+  </div></section>""")
 
 
 def build_privacy(product: dict) -> str:
@@ -2233,6 +2272,7 @@ def main() -> int:
     write_text(SECURITY_PATH, build_security(product))
     write_text(CONTACT_PATH, build_contact(product))
     write_text(SPONSORSHIP_PATH, build_sponsorship(product, stats))
+    write_text(EXPLAINER_PATH, build_explainer(product))
     write_text(INDEX_PATH, index)
     write_text(RESULTS_PATH, results_page)
     write_text(DASHBOARD_PATH, dashboard)

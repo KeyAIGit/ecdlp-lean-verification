@@ -95,6 +95,22 @@ Lean, Mathlib and optional Python/JavaScript dependencies are external component
 with their own licenses. Consult the pinned dependency source and its notices
 when distributing their code or build artifacts. This is not a complete SBOM.
 
+## Interactive ECDLP explainer: three.js, MIT
+
+File:
+- `assets/explainer/ecdlp-explainer.html` (built page; the only committed copy)
+
+The built explainer page embeds three.js 0.147.0 (`build/three.min.js` from the npm
+package `three`, SHA-256
+`f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95`), Copyright
+2010-2022 Three.js Authors, released under the MIT License. The library's own
+license banner is kept verbatim at the start of the embedded script; the library is
+not vendored separately. `assets/explainer/src/build.py` fetches it from the npm
+registry at build time and refuses to build if the digest differs. Upstream:
+https://github.com/mrdoob/three.js (LICENSE at that repository). Everything else
+under `assets/explainer/` is an original project contribution under the root
+Apache-2.0 license.
+
 Project-authored summaries, annotations and code follow the default license.
 The claim CSV and source-extract records retain their provenance and citations;
 these do not grant rights over the cited publications themselves. Any externally

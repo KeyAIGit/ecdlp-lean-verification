@@ -3532,3 +3532,7 @@ body[data-page="research-os"] .hero .section-note { color: var(--on-dark-muted) 
   .data-table--budget th[scope="col"]:first-child { width: 2.4rem; }
   .data-table--budget thead th:nth-child(4), .data-table--budget tbody td:nth-child(4), .data-table--budget tfoot td:nth-child(3) { display: none; }
 }
+
+/* Interactive ECDLP explainer (ecdlp-explainer.html) */
+.explainer-frame { display: block; width: 100%; height: min(88vh, 980px); min-height: 560px; border: 1px solid var(--navy-line); border-radius: 12px; background: #0b0f17; }
+@media (max-width: 760px) { .explainer-frame { height: 78vh; min-height: 480px; } }
