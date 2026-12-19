@@ -337,16 +337,18 @@ function drawGroup(canvas, frame, big) {
   const rings = two ? [R0, R0 * 0.66] : [R0];
   const ang = th => Math.PI / 2 - 2 * Math.PI * th;   // θ=0 сверху, по часовой стрелке
   if (!big) { g.fillStyle = 'rgba(7,10,16,0.72)'; g.beginPath(); g.arc(cx, cy, R0 + 8, 0, Math.PI * 2); g.fill(); }
-  // кольца с оттенком
+  // кольца с оттенком (или двуцветные — по биту логарифма в режиме «биты»)
+  const bitRing = frame.fp && frame.ringBit != null && frame.ringN;
   for (let ci = 0; ci < rings.length; ci++) {
-    const r = rings[ci]; const N = 90;
+    const r = rings[ci]; const N = bitRing ? frame.ringN : 90;
     g.lineWidth = big ? 9 : 5;
     for (let i = 0; i < N; i++) {
       const t0 = i / N, t1 = (i + 1) / N;
-      g.strokeStyle = S.colorMode === 'theta' ? A.hsl(A.hueOf((t0 + t1) / 2), 80, ci === 1 ? 68 : 56) : (ci === 1 ? COL.oval : COL.curve);
+      g.strokeStyle = bitRing ? (((i >> frame.ringBit) & 1) ? '#ffd43b' : '#4dabf7') : S.colorMode === 'theta' ? A.hsl(A.hueOf((t0 + t1) / 2), 80, ci === 1 ? 68 : 56) : (ci === 1 ? COL.oval : COL.curve);
       g.beginPath(); g.arc(cx, cy, r, ang(t0), ang(t1), true); g.stroke();
     }
   }
+  if (bitRing && big && frame.ringLabel) { g.font = '11px system-ui'; g.textAlign = 'right'; g.fillStyle = '#c0cbe0'; g.fillText(frame.ringLabel, cx + 8, cy - 8); g.textAlign = 'left'; g.fillStyle = '#4dabf7'; g.fillText('0', cx + 14, cy - 8); g.fillStyle = '#ffd43b'; g.fillText('1', cx + 26, cy - 8); }
   // засечки кручения
   if (big && !frame.fp) for (const n of [2, 3, 4, 6]) for (let k = 0; k < n; k++) {
     const th = k / n, a = ang(th);
