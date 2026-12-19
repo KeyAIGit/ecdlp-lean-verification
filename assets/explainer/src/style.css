@@ -129,3 +129,10 @@ table.mul tr.cur td{background:#132742}
   #modes button{padding:5px 8px;font-size:12.5px}
   #timeline .tbtn{min-width:32px;padding:5px 6px}
 }
+/* режим «биты»: кнопки фаз */
+.phasebtns{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 8px}
+.phasebtns button{padding:4px 9px;font-size:12.5px}
+.phasebtns button.on{border-color:#a9e34b;color:#e9ecef;background:rgba(169,227,75,0.14)}
+#fp-heat{margin-top:4px;border-radius:6px}
+body.mode-bits #tag2d{display:none}
+@media (max-width:1000px){ body.mode-bits #views{height:78vh} body.mode-bits #views.col{height:120vh} }

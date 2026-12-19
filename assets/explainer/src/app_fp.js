@@ -20,9 +20,9 @@ function sub(n) { return String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇
 
 const PRESETS = { like: [43, 67, 79, 97, 163, 211, 349, 433, 577], anom: [61, 127, 397, 547], ss: [59, 101, 113, 227] };
 const F = S.fp = { p: 97, a: 0, b: 7, curve: null, mode: 'add', P: null, Q: null, k: 23, gsel: null,
-  view: { zoom: 1, px: 0, py: 0 }, planCache: null, bsgsCache: null };
-const UNIT = { add: 2.2, kg: 2.6, log: 1.1, endo: 2.6 };
-const CB = { baby: '#ffa94d', giant: '#3bc9db', endo: '#f783ac' };
+  view: { zoom: 1, px: 0, py: 0 }, planCache: null, bsgsCache: null, bitsCache: null, inflCache: null, bitColor: null };
+const UNIT = { add: 2.2, kg: 2.6, log: 1.1, endo: 2.6, bits: 2.4 };
+const CB = { baby: '#ffa94d', giant: '#3bc9db', endo: '#f783ac', tower: '#a9e34b', alt: '#da77f2', peel: '#63e6be', bit0: '#4dabf7', bit1: '#ffd43b' };
 const LAM_TUBE = 12;
 
 // ---------- curve & points ---------------------------------------------------
@@ -30,7 +30,7 @@ function setCurve(p, a, b, keep) {
   F.p = p; F.a = a; F.b = b;
   F.curve = new FpCurve(p, a, b, F.gsel ? F.gsel.x : null, F.gsel ? F.gsel.y : null);
   if (F.gsel) { const g = F.curve.pt(F.gsel.x, F.gsel.y); if (g) F.curve.setG(g.x, g.y); else F.gsel = null; }
-  F.planCache = null; F.bsgsCache = null;
+  F.planCache = null; F.bsgsCache = null; F.bitsCache = null; F.inflCache = null;
   const C = F.curve;
   if (!C.G) { F.P = F.Q = null; return; }
   const keepPt = q => (keep && q) ? C.pt(q.x, q.y) : null;
@@ -61,11 +61,31 @@ function getBsgs() {
   const Q = C.mulPt(C.G, F.k), r = C.bsgs(Q); r.Q = Q; r.k = F.k;
   F.bsgsCache = { key, r }; return r;
 }
+function curveKey() { const C = F.curve; return [C.p, C.a, C.b, C.G.x, C.G.y].join('|'); }
+function getBits() {
+  const key = curveKey() + '|' + F.k;
+  if (F.bitsCache && F.bitsCache.key === key) return F.bitsCache.plan;
+  const plan = F.curve.bitPlan(F.k); F.bitsCache = { key, plan }; return plan;
+}
+function getInfl() {
+  const key = curveKey();
+  if (F.inflCache && F.inflCache.key === key) return F.inflCache.st;
+  const st = F.curve.bitInfluence(); F.inflCache = { key, st }; return st;
+}
+// фазы режима «биты»: башня (L−1 удвоений), сумма (L битов), сдвиг бита (L), снятие битов (L, если n нечётно)
+function bitsPhases(pl) {
+  const L = pl.L, list = [];
+  let s = 0;
+  const push = (id, len) => { if (len > 0) { list.push({ id, start: s, len }); s += len; } };
+  push('tower', L - 1); push('sum', L); push('flip', L); push('peel', pl.nOdd ? L : 0);
+  return { list, total: Math.max(1, s), L };
+}
 function modeInfo() {
   const m = F.mode, title = t('mode_' + m); let T = 3;
   if (!F.curve || !F.curve.G) return { T: 1, unitSec: 2, title };
   if (m === 'kg') T = Math.max(1, getPlan().ops.length);
   else if (m === 'log') { const r = getBsgs(); T = r.m + (r.found ? r.found.i + 1 : r.giant.length) + 1; }
+  else if (m === 'bits') T = bitsPhases(getBits()).total;
   return { T, unitSec: UNIT[m], title };
 }
 
@@ -185,20 +205,125 @@ function frameEndo(tt) {
   if (ph >= 2 || (ph === 1 && f > 0.6)) pushG(fr, gm('E2', P2, CB.endo, t('endo_g2')));
   return fr;
 }
+// режим «биты»: куда уходит каждый бит ключа k в точке Q = k·G
+function frameBits(tt) {
+  const C = F.curve, pl = getBits(), G = C.G, n = C.n, L = pl.L, k = pl.k, fr = newFrame(tt);
+  const PH = bitsPhases(pl), T = PH.total;
+  tt = clamp(tt, 0, T);
+  let P = PH.list[PH.list.length - 1];
+  for (const x of PH.list) if (tt < x.start + x.len) { P = x; break; }
+  const local = clamp(tt - P.start, 0, P.len), step = Math.min(P.len - 1, Math.floor(local)), f = clamp(local - step, 0, 1);
+  fr.plan = pl; fr.phaseId = P.id; fr.step = step; fr.f = f; fr.P = G; fr.phases = PH;
+  const reg = { L, bits: pl.bits, k, mode: P.id, cur: null, lit: L, alt: null, altBits: null, wrapped: false, known: L, m: null };
+  fr.register = reg;
+  const Tl = i => 'T' + sub(i), tw = pl.tower;
+  const bitsOf = v => { const a = []; for (let i = 0; i < L; i++) a.push((v >> i) & 1); return a; };
+  // хорда через A и B → пересечение → отражение → результат (ff — прогресс шага 0..1)
+  const construct = (Apt, det, outLabel, outColor, lineColor, hueOut, ff) => {
+    const lineProg = ease(ff / 0.4), interA = ease((ff - 0.35) / 0.2), reflP = ease((ff - 0.55) / 0.4);
+    if (Apt.isO) { if (ff > 0.3) fr.results.push({ id: 'S', pt: det.S, label: outLabel, color: outColor, alpha: ease((ff - 0.3) / 0.4), hue: hueOut }); return ff > 0.3 ? ease((ff - 0.3) / 0.4) : 0; }
+    fr.lines.push({ id: 'L', P: Apt, lam: det.lambda, vertical: det.vertical, progress: lineProg, color: lineColor, kind: det.kind, alpha: 1 });
+    if (det.vertical) { if (ff > 0.35) fr.results.push({ id: 'S', pt: O, label: outLabel + t('eqO'), color: outColor, alpha: interA, isO: true, x: Apt.x }); return 0; }
+    if (ff > 0.35) fr.inters.push({ id: 'X', pt: det.R, label: '−' + outLabel, color: COL.X, alpha: interA });
+    if (ff > 0.55) { fr.refl.push({ id: 'F', from: det.R, to: det.S, progress: reflP, color: outColor, alpha: 1 }); fr.results.push({ id: 'S', pt: det.S, label: outLabel, color: outColor, alpha: ff >= 0.999 ? 1 : 0.3 + 0.7 * reflP, hue: hueOut }); }
+    return ff > 0.55 ? reflP : 0;
+  };
+  const towerMarks = (upto, hl, alpha) => { for (let i = 1; i <= upto && i < L; i++) { const q = tw[i].pt; if (q.isO) continue; fr.results.push({ id: 'T' + i, pt: q, label: Tl(i), color: CB.tower, alpha: i === hl ? 1 : alpha, small: i !== hl }); } };
+  fr.base.push({ id: 'G', pt: G, color: COL.P, label: 'G = T₀', drag: true });
+  pushG(fr, gm('G', G, COL.P, 'G'));
+  let bitColor = null;
+  if (P.id === 'tower') {
+    const j = step, A0 = tw[j].pt, det = tw[j + 1].det;
+    reg.cur = j + 1; reg.lit = 0;
+    towerMarks(j, -1, 0.85);
+    for (let i = 1; i <= j; i++) pushG(fr, gm('T' + i, tw[i].pt, CB.tower, Tl(i)));
+    if (det) {
+      const doneP = construct(A0, det, Tl(j + 1) + ' = ' + (1 << (j + 1)) + 'G', CB.tower, '#ffe066', false, f);
+      if (doneP > 0 && !det.S.isO) pushG(fr, gm('T' + (j + 1), det.S, CB.tower, Tl(j + 1), doneP));
+      if (Number.isFinite(A0.theta)) fr.arcs.push({ from: A0.theta, to: 2 * A0.theta, color: '#ffe066', r: 1 });
+    }
+    fr.phase = t('bits_tower_phase', j + 1, L - 1, j);
+    fr.caption = t('bits_tower_cap', j, det ? det.lambda : '—', (1 << (j + 1)) % n, n, L);
+  } else if (P.id === 'sum') {
+    const i = step, s = pl.sum[i];
+    reg.cur = i; reg.lit = i + 1; reg.m = s.mOut;
+    towerMarks(L - 1, i, 0.4);
+    for (let j = 1; j < L; j++) pushG(fr, gm('T' + j, tw[j].pt, CB.tower, Tl(j), j === i ? 1 : 0.3));
+    if (!s.A.isO) { fr.results.push({ id: 'A', pt: s.A, label: s.mIn + 'G', color: COL.S, alpha: 1, hue: true }); pushG(fr, gm('A', s.A, COL.S, s.mIn + 'G')); }
+    let doneP = 0;
+    if (s.bit) {
+      doneP = construct(s.A, s.det, s.mOut + 'G' + (s.A.isO ? ' = ' + Tl(i) : ''), COL.S, COL.line, true, f);
+      if (doneP > 0 && !s.out.isO) pushG(fr, gm('S', s.out, COL.S, s.mOut + 'G', doneP));
+      if (!s.A.isO && Number.isFinite(s.A.theta) && Number.isFinite(s.T.theta)) fr.arcs.push({ from: s.A.theta, to: s.A.theta + s.T.theta, color: CB.tower, r: 1 });
+    } else if (!s.T.isO) fr.marks.push({ pt: s.T, color: '#adb5bd', label: '×0', shape: 'skip', alpha: 1 });
+    const finished = i === L - 1 && f > 0.95;
+    fr.phase = t('bits_sum_phase', i, L, s.bit, s.mIn, s.mOut);
+    fr.caption = t('bits_sum_cap', i, s.bit, s.mIn, s.mOut, (1 << i) % n, k, L, finished, lg(pl.Q), n);
+  } else if (P.id === 'flip') {
+    const c = step, fl = pl.flips[c], i = fl.i, Q = pl.Q;
+    reg.cur = i; reg.alt = fl.k2; reg.altBits = bitsOf(fl.k2); reg.wrapped = fl.wrapped;
+    bitColor = i; fr.ringBit = i; fr.ringN = n; fr.ringLabel = t('ring_bit', i);
+    fr.results.push({ id: 'Q', pt: Q, label: 'Q = ' + k + 'G', color: COL.Q, alpha: 1 });
+    pushG(fr, gm('Q', Q, COL.Q, 'Q'));
+    for (let c2 = 0; c2 < c; c2++) { const f2 = pl.flips[c2]; if (f2.out.isO) continue; fr.marks.push({ pt: f2.out, color: CB.alt, label: f2.k2 + 'G', shape: 'ring', alpha: 0.55 }); pushG(fr, gm('F' + c2, f2.out, CB.alt, f2.k2 + 'G', 0.45)); }
+    if (!fl.T.isO) {
+      fr.results.push({ id: 'T', pt: fl.T, label: Tl(i), color: CB.tower, alpha: 1, small: true });
+      if (fl.bit && !fl.B.isO) fr.results.push({ id: 'B', pt: fl.B, label: '−' + Tl(i), color: CB.tower, alpha: 0.9, small: true, hollow: true });
+      pushG(fr, gm('T', fl.T, CB.tower, Tl(i), 0.8));
+    }
+    const doneP = construct(Q, fl.det, fl.k2 + 'G', CB.alt, COL.line, false, f);
+    if (doneP > 0 && !fl.out.isO) pushG(fr, gm('F' + c, fl.out, CB.alt, fl.k2 + 'G', doneP));
+    if (Number.isFinite(Q.theta)) fr.arcs.push({ from: Q.theta, to: Q.theta + (fl.bit ? -1 : 1) * ((1 << i) % n) / n, color: CB.alt, r: 1 });
+    fr.phase = t('bits_flip_phase', i, L, fl.bit);
+    fr.caption = t('bits_flip_cap', i, fl.bit, k, fl.k2, fl.wrapped, fl.raw, n, L, (1 << i) % n);
+  } else {
+    const d = step, pe = pl.peel[d], Y = pe.Y, read = f > 0.15;
+    reg.cur = d; reg.known = d + (read ? 1 : 0);
+    const colY = d === 0 ? COL.Q : CB.peel;
+    for (let j = 0; j < d; j++) { const Yj = pl.peel[j].Y; if (Yj.isO) continue; fr.marks.push({ pt: Yj, color: j === 0 ? COL.Q : CB.peel, label: j === 0 ? 'Q' : 'Y' + sub(j), shape: 'ring', alpha: 0.45 }); pushG(fr, gm('Yp' + j, Yj, j === 0 ? COL.Q : CB.peel, j === 0 ? 'Q' : 'Y' + sub(j), 0.4)); }
+    if (!Y.isO) { fr.results.push({ id: 'Y', pt: Y, label: 'Y' + sub(d) + (d === 0 ? ' = Q' : ''), color: colY, alpha: 1 }); pushG(fr, gm('Y', Y, colY, 'Y' + sub(d))); }
+    let fromPt = Y;
+    if (pe.bit) {
+      const negG = C.neg(G);
+      if (!negG.isO) fr.results.push({ id: 'NG', pt: negG, label: '−G', color: COL.P, alpha: 0.85, small: true, hollow: true });
+      const ff = clamp(f / 0.55, 0, 1);
+      const doneP = Y.isO ? 1 : construct(Y, pe.detSub, 'Y' + sub(d) + ' − G', CB.peel, COL.line, false, ff);
+      if (doneP > 0 && !pe.Y1.isO) pushG(fr, gm('Y1', pe.Y1, CB.peel, 'Y' + sub(d) + '−G', doneP));
+      if (!Y.isO && Number.isFinite(Y.theta)) fr.arcs.push({ from: Y.theta, to: Y.theta - G.theta, color: COL.P, r: 0 });
+      fromPt = pe.Y1;
+    }
+    const hf = pe.bit ? ease((f - 0.6) / 0.4) : ease((f - 0.2) / 0.6);
+    if (hf > 0 && !fromPt.isO && !pe.H.isO) {
+      fr.arrows.push({ from: fromPt, to: pe.H, color: CB.peel, alpha: 0.9, progress: hf });
+      fr.results.push({ id: 'H', pt: pe.H, label: 'Y' + sub(d + 1) + ' = ' + pl.halfScalar + '·(' + (pe.bit ? 'Y' + sub(d) + '−G' : 'Y' + sub(d)) + ')', color: CB.peel, alpha: hf });
+      pushG(fr, gm('H', pe.H, CB.peel, 'Y' + sub(d + 1), hf));
+      if (Number.isFinite(fromPt.theta)) fr.arcs.push({ from: fromPt.theta, to: pe.H.theta, color: CB.peel, r: 1, faint: hf < 1 });
+    }
+    const finished = d === L - 1 && f > 0.95;
+    fr.phase = t('bits_peel_phase', d, L, read ? pe.bit : null);
+    fr.caption = t('bits_peel_cap', d, pe.logY, read ? pe.bit : null, pe.logY1, pl.halfScalar, pe.logH, n, finished, k, pe.H.isO, Y.isO, L);
+  }
+  if (bitColor !== F.bitColor) { F.bitColor = bitColor; S.staticDirty = true; }
+  return fr;
+}
 function computeFrame(tt) {
   const C = F.curve;
+  if (F.mode !== 'bits' && F.bitColor !== null) { F.bitColor = null; S.staticDirty = true; }
   if (!C || C.singular) return frameEmpty(tt, t('singular', F.p));
   if (!C.G) return frameEmpty(tt, t('nopoints'));
-  switch (F.mode) { case 'add': return frameAdd(tt); case 'kg': return frameKg(tt); case 'log': return frameLog(tt); case 'endo': return frameEndo(tt); }
+  switch (F.mode) { case 'add': return frameAdd(tt); case 'kg': return frameKg(tt); case 'log': return frameLog(tt); case 'endo': return frameEndo(tt); case 'bits': return frameBits(tt); }
 }
 
 // ---------- 2D ---------------------------------------------------------------
 const c2d = $('c2d');
-let W = 300, H = 300, ox = 0, oy = 0, cell = 1;
+let W = 300, H = 300, ox = 0, oy = 0, cell = 1, regH = 0;
 function geom() {
   W = c2d.clientWidth; H = c2d.clientHeight;
-  const p = F.p, capH = Math.min(120, H * 0.22), Lw = Math.max(80, Math.min(W - 60, H - capH - 40)) * F.view.zoom;
-  cell = Lw / p; ox = (W - Lw) / 2 + F.view.px; oy = (H - capH + 30 + Lw) / 2 + F.view.py;
+  regH = F.mode === 'bits' ? (H < 460 ? 96 : 122) : 0;
+  const capEl = $('caption2d'), capMeasured = capEl ? capEl.offsetHeight + 16 : 0;
+  const p = F.p, capH = Math.min(Math.max(Math.min(120, H * 0.22), capMeasured), H * 0.45), top = regH + 30, bottom = H - capH;
+  const Lw = Math.max(80, Math.min(W - 60, bottom - top - 10)) * F.view.zoom;
+  cell = Lw / p; ox = (W - Lw) / 2 + F.view.px; oy = (top + bottom + Lw) / 2 + F.view.py;
 }
 const l2s = (x, y) => [ox + (x + 0.5) * cell, oy - (y + 0.5) * cell];
 const s2l = (sx, sy) => [(sx - ox) / cell - 0.5, (oy - sy) / cell - 0.5];
@@ -212,6 +337,7 @@ function disc(g, x, y, r, color, alpha, hollow) {
 }
 function ptColor(q) {
   if (q.isO) return COL.S;
+  if (F.bitColor !== null) return q.log >= 0 ? (((q.log >> F.bitColor) & 1) ? CB.bit1 : CB.bit0) : '#55637a';
   if (S.colorMode === 'theta' && Number.isFinite(q.theta)) return A.hsl(A.hueOf(q.theta), 85, 58);
   if (S.colorMode === 'theta') return '#55637a';
   return COL.curve;
@@ -269,6 +395,58 @@ function drawArrow(g, a, b, color, alpha, progress, dashed) {
   if (Lg > 8) { g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 9 * Math.cos(ang - 0.4), by - 9 * Math.sin(ang - 0.4)); g.lineTo(bx - 9 * Math.cos(ang + 0.4), by - 9 * Math.sin(ang + 0.4)); g.closePath(); g.fill(); }
   g.restore();
 }
+// регистр битов ключа (полоса над решёткой в режиме «биты»)
+function drawRegister(g, fr) {
+  const reg = fr.register; if (!reg) return;
+  const L = reg.L, pad = 10, gap = 3, small = regH < 100, two = reg.mode === 'flip';
+  const maxW = W - 2 * pad - (small ? 96 : 124);   // справа остаётся место для мини-окружности
+  const bw = Math.max(15, Math.min(34, (maxW - gap * (L - 1)) / L)), bh = small ? 18 : 22;
+  const yW = small ? 22 : 28, yB = yW + 8, yT = small ? 0 : yB + bh + 11, yB2 = small ? yB + bh + 6 : yT + 8, yTxt = yB2 + bh + (small ? 12 : 13);
+  const font = (sz, b) => `${b ? 'bold ' : ''}${sz}px system-ui, sans-serif`;
+  g.save();
+  g.fillStyle = 'rgba(7,10,16,0.55)'; g.fillRect(0, 0, W, regH + 4);
+  const boxX = i => pad + (L - 1 - i) * (bw + gap);
+  const cur = reg.cur;
+  for (let i = L - 1; i >= 0; i--) {
+    const bx = boxX(i), isCur = i === cur;
+    const lit = reg.mode === 'tower' ? false : reg.mode === 'sum' ? i < reg.lit : reg.mode === 'peel' ? i < reg.known : true;
+    g.font = font(9.5); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = isCur ? '#fff' : '#8b9bb4';
+    g.fillText(i < 10 ? '2' + '⁰¹²³⁴⁵⁶⁷⁸⁹'[i] : '2^' + i, bx + bw / 2, yW);
+    const val = reg.mode === 'peel' ? (i < reg.known ? String(reg.bits[i]) : '?') : String(reg.bits[i]);
+    const isOne = val === '1';
+    g.fillStyle = isCur ? (reg.mode === 'tower' ? 'rgba(169,227,75,0.25)' : 'rgba(43,74,124,0.95)') : lit ? (isOne ? 'rgba(255,212,59,0.18)' : 'rgba(77,171,247,0.14)') : 'rgba(255,255,255,0.04)';
+    g.fillRect(bx, yB, bw, bh);
+    g.strokeStyle = isCur ? '#fff' : lit ? (isOne ? CB.bit1 : CB.bit0) : '#3a4a63'; g.lineWidth = isCur ? 1.6 : 1; g.strokeRect(bx + 0.5, yB + 0.5, bw - 1, bh - 1);
+    g.font = font(bh - 7, true); g.textBaseline = 'middle'; g.fillStyle = val === '?' ? '#8b9bb4' : lit || isCur ? '#fff' : '#55637a';
+    g.fillText(val, bx + bw / 2, yB + bh / 2 + 1);
+    if (!small) {
+      g.font = font(9.5); g.textBaseline = 'alphabetic';
+      g.fillStyle = reg.mode === 'tower' ? (i <= cur ? (i === cur ? '#fff' : CB.tower) : '#3a4a63') : (isCur ? CB.tower : '#5b6b84');
+      g.fillText('T' + sub(i), bx + bw / 2, yT);
+    }
+    if (two && reg.altBits) {
+      const v2 = String(reg.altBits[i]), diff = v2 !== val;
+      g.fillStyle = diff ? 'rgba(218,119,242,0.3)' : 'rgba(255,255,255,0.04)'; g.fillRect(bx, yB2, bw, bh);
+      g.strokeStyle = diff ? CB.alt : '#3a4a63'; g.lineWidth = diff ? 1.6 : 1; g.strokeRect(bx + 0.5, yB2 + 0.5, bw - 1, bh - 1);
+      g.font = font(bh - 7, true); g.textBaseline = 'middle'; g.fillStyle = diff ? '#fff' : '#8b9bb4'; g.fillText(v2, bx + bw / 2, yB2 + bh / 2 + 1);
+      g.textBaseline = 'alphabetic';
+    }
+  }
+  // подписи: слева от второго ряда (k′) и строкой под регистром
+  const rx = boxX(0) + bw + 8;
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  if (two) { g.font = font(11.5, true); g.fillStyle = '#e9ecef'; g.fillText('k', rx, yB + bh / 2); g.fillStyle = CB.alt; g.fillText('k′', rx, yB2 + bh / 2); }
+  g.textBaseline = 'alphabetic'; g.font = font(small ? 11 : 12, true); g.fillStyle = '#e9ecef';
+  let line;
+  if (reg.mode === 'peel') line = `k = ${'?'.repeat(L - reg.known)}${reg.bits.slice(0, reg.known).reverse().join('')}₂`;
+  else line = `k = ${reg.k} = ${reg.bits.slice().reverse().join('')}₂`;
+  g.fillText(line, pad, yTxt);
+  const lw = g.measureText(line).width;
+  g.font = font(small ? 10 : 10.5);
+  if (two && reg.alt !== null) { g.fillStyle = CB.alt; g.fillText(`k′ = ${reg.alt} = ${reg.altBits.slice().reverse().join('')}₂${reg.wrapped ? t('reg_wrap') : ''}`, pad + lw + 12, yTxt); }
+  else { g.fillStyle = '#8b9bb4'; const hint = reg.mode === 'sum' && reg.m !== null ? t('reg_sum', reg.m) : reg.mode === 'tower' ? t('reg_tower') : reg.mode === 'peel' ? t('reg_peel', reg.known, L) : ''; if (hint) g.fillText('· ' + hint, pad + lw + 8, yTxt); }
+  g.restore();
+}
 function render2d(frame) {
   const g = c2d.getContext('2d'); geom();
   if (!W || !H) return;
@@ -298,6 +476,7 @@ function render2d(frame) {
     g.save(); g.globalAlpha = mk.alpha;
     if (mk.shape === 'square') { g.fillStyle = mk.color; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.rect(sx - 5, sy - 5, 10, 10); g.fill(); g.stroke(); }
     else if (mk.shape === 'ring') { g.strokeStyle = mk.color; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, sy, 8, 0, Math.PI * 2); g.stroke(); }
+    else if (mk.shape === 'skip') { g.strokeStyle = mk.color; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 7, sy - 7); g.lineTo(sx + 7, sy + 7); g.moveTo(sx + 7, sy - 7); g.lineTo(sx - 7, sy + 7); g.stroke(); }
     else halo(g, sx, sy, 14, '#fff');
     if (mk.label && (mk.alpha > 0.5 || mk.shape === 'hit')) textHalo(g, mk.label, sx + 10, sy - 11, mk.color, '11.5px system-ui');
     g.restore();
@@ -305,11 +484,12 @@ function render2d(frame) {
   for (const x of frame.inters) { const [sx, sy] = l2s(x.pt.x, x.pt.y); if (S.hl === 'X') halo(g, sx, sy, 14, x.color); disc(g, sx, sy, 6, x.color, x.alpha, true); textHalo(g, x.label, sx + 10, sy - 12, x.color, 'italic 13px serif'); }
   for (const rs of frame.results) {
     if (rs.isO) { const [sx] = l2s(rs.x, 0); g.save(); g.globalAlpha = rs.alpha; g.strokeStyle = COL.S; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(sx, y0s); g.lineTo(sx, y1s); g.stroke(); g.restore(); textHalo(g, rs.label + t('atInf'), sx + 8, y1s + 14, COL.S, '12px system-ui'); continue; }
-    const [sx, sy] = l2s(rs.pt.x, rs.pt.y), col = rs.hue && S.colorMode === 'theta' ? ptColor(rs.pt) : rs.color;
-    if (S.hl === 'S' && rs.id === 'S') halo(g, sx, sy, 15, col);
-    disc(g, sx, sy, 6.5, col, rs.alpha); textHalo(g, rs.label, sx + 10, sy + 14, col, 'italic 13px serif');
+    const [sx, sy] = l2s(rs.pt.x, rs.pt.y), col = rs.hue && S.colorMode === 'theta' && F.bitColor === null ? ptColor(rs.pt) : rs.color;
+    if ((S.hl === 'S' && rs.id === 'S') || S.hl === rs.id) halo(g, sx, sy, 15, col);
+    disc(g, sx, sy, rs.small ? 4.5 : 6.5, col, rs.alpha, rs.hollow); textHalo(g, rs.label, sx + (rs.small ? 7 : 10), sy + (rs.small ? 11 : 14), col, rs.small ? 'italic 11.5px serif' : 'italic 13px serif');
   }
   for (const b of frame.base) { const [sx, sy] = l2s(b.pt.x, b.pt.y); if (S.hl === b.id) halo(g, sx, sy, 16, b.color); disc(g, sx, sy, S.drag && S.drag.id === b.id ? 9 : 7.5, b.color, 1); textHalo(g, b.label, sx + 11, sy - 13, b.color, 'italic 15px serif'); }
+  if (frame.register) drawRegister(g, frame);
   const cg = $('cgroup');
   if (S.mini) { cg.style.display = ''; A.drawGroup(cg, frame, false); } else cg.style.display = 'none';
   const tg = $('tab-group'); if (tg && tg.classList.contains('on')) A.drawGroup($('cgroupbig'), frame, true);
@@ -452,7 +632,7 @@ function updateDynamic3d(frame, h) {
   const rP = Math.max(0.012, 1.6 / p) * p;
   for (const mk of frame.marks) { if (mk.pt.isO) continue; if (wires) wire(mk.pt, mk.color, 0.0025 * p, mk.alpha); sphere(at(mk.pt), mk.shape === 'hit' ? rP * 1.3 : rP * 0.7, mk.color, mk.alpha); if (mk.shape === 'hit') label(at(mk.pt), mk.label, mk.color); }
   for (const x of frame.inters) { sphere(at(x.pt), rP * 0.75, x.color, x.alpha); label(at(x.pt), x.label, x.color); }
-  for (const rs of frame.results) { if (rs.isO) continue; const col = rs.hue && S.colorMode === 'theta' ? ptColor(rs.pt) : rs.color; if (wires && rs.alpha > 0.5) wire(rs.pt, col, 0.004 * p, 1); sphere(at(rs.pt), rP * 0.9, col, rs.alpha); label(at(rs.pt), rs.label, col); }
+  for (const rs of frame.results) { if (rs.isO) continue; const col = rs.hue && S.colorMode === 'theta' && F.bitColor === null ? ptColor(rs.pt) : rs.color; if (wires && rs.alpha > 0.5 && !rs.small) wire(rs.pt, col, 0.004 * p, 1); sphere(at(rs.pt), rP * (rs.small ? 0.6 : 0.9), col, rs.alpha); if (!rs.small || rs.alpha > 0.9) label(at(rs.pt), rs.label, col); }
   for (const b of frame.base) { if (wires) wire(b.pt, b.color, 0.004 * p, 1); sphere(at(b.pt), rP, b.color, 1); label(at(b.pt), b.label, b.color); }
   h.hidePools(ci, si, li);
 }
@@ -461,6 +641,34 @@ function updateDynamic3d(frame, h) {
 const h = (key, text) => `<span class="hl" data-hl="${key}">${text}</span>`;
 const v = id => `<span class="v" id="fpv-${id}">—</span>`;
 const set = (id, txt) => { const e = $('fpv-' + id); if (e && e.innerHTML !== String(txt)) e.innerHTML = String(txt); };
+// тепловая карта: как часто смена бита i ключа меняет бит j координаты x(Q)
+let heatKey = '';
+function drawHeat() {
+  const cv = $('fp-heat'), C = F.curve; if (!cv || !C || !C.G) return;
+  const key = curveKey(); if (heatKey === key) return; heatKey = key;
+  const st = getInfl(), L = st.L, B = st.B;
+  const cw = Math.max(200, cv.parentElement.clientWidth - 4), left = 54, topPad = 26, cs = Math.max(12, Math.min(26, (cw - left - 8) / B));
+  const ch = topPad + L * cs + 30, d = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.height = ch + 'px';
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch);
+  g.font = '10.5px system-ui, sans-serif'; g.fillStyle = '#8b9bb4'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText(t('heat_cols'), left + B * cs / 2, 11);
+  for (let j = 0; j < B; j++) g.fillText(String(B - 1 - j), left + j * cs + cs / 2, topPad - 4);
+  g.save(); g.translate(12, topPad + L * cs / 2); g.rotate(-Math.PI / 2); g.fillText(t('heat_rows'), 0, 0); g.restore();
+  for (let i = 0; i < L; i++) {
+    const row = L - 1 - i, y = topPad + i * cs;
+    g.fillStyle = '#8b9bb4'; g.textAlign = 'right'; g.fillText(String(row), left - 5, y + cs / 2 + 4);
+    for (let j = 0; j < B; j++) {
+      const col = B - 1 - j, pr = st.prob[row][col], x = left + j * cs;
+      g.fillStyle = `hsl(${pr < 0.5 ? 215 : 45},${Math.round(30 + 60 * Math.abs(pr - 0.5) * 2)}%,${Math.round(18 + 62 * pr)}%)`;
+      g.fillRect(x, y, cs - 1, cs - 1);
+      if (cs >= 20) { g.fillStyle = pr > 0.55 ? '#111' : '#dfe6f2'; g.textAlign = 'center'; g.font = '9px system-ui, sans-serif'; g.fillText(Math.round(pr * 100), x + cs / 2, y + cs / 2 + 3); g.font = '10.5px system-ui, sans-serif'; }
+    }
+  }
+  const ham = st.avgHam.map(v => v.toFixed(1)).reverse().join(', ');
+  const mean = st.prob.flat().reduce((a, b) => a + b, 0) / (L * B);
+  const el = $('fpv-heatnote'); if (el) el.innerHTML = t('heat_note', L, B, mean, ham, Math.min(...st.pairs), Math.max(...st.pairs), C.p);
+}
 function curveBlock() {
   return `<h3>${t('f_curve')}</h3>
   <div class="eq">y² ≡ x³ + a·x + b (mod p), &nbsp;a = ${v('a')}, b = ${v('b')}, p = ${v('p')}</div>
@@ -501,7 +709,28 @@ function buildFormulas(container) {
     <div class="eq">φ²(P) = (${v('e2x')}, ${v('e2y')}), log = ${v('le2')} ≡ λ²·log P = ${v('lle2')} ${v('ok2')}</div>
     <p class="small">${t('f_endo_note')}</p>
     <div class="eq small">${v('endonote')}</div>`;
+  else if (m === 'bits') html += `<h3>${t('f_bits_title')}</h3>
+    <div class="eq">${h('G', '<span class="cP">G</span>')} = (${v('gx')}, ${v('gy')}), &nbsp;k = ${v('k')} = <span class="mono" id="fpv-bits"></span><sub>2</sub>, &nbsp;L = ${v('L')} ${t('f_bits_L')} (n − 1 = ${v('nm1')} = <span class="mono">${v('nm1b')}</span><sub>2</sub>)</div>
+    <div class="row" style="margin:6px 0"><label>k =</label><input type="number" id="fpk" min="2" step="1" style="width:76px"><input type="range" id="fpkr" min="2" step="1" style="flex:1;min-width:90px"></div>
+    <div class="row phasebtns" id="fp-phasebtns"></div>
+    <div class="eq" id="fpv-bitsnow"></div>
+    <div class="eq">${h('S', '<span class="cS">Q</span>')} = Σ k<sub>i</sub>·T<sub>i</sub> = Σ<sub>k<sub>i</sub> = 1</sub> 2<sup>i</sup>·G = (${v('qx')}, ${v('qy')}), &nbsp;log Q = ${v('lq')} = k·log G ${v('lok')}</div>
+    <p class="small">${t('f_bits_sumnote')}</p>
+    <h3>${t('f_bits_bytable')}</h3><div id="fp-bittable"></div>
+    <p class="small">${t('f_bits_flipnote')}</p>
+    <h3>${t('f_bits_peel')}</h3><div id="fp-peeltable"></div>
+    <p class="small">${t('f_bits_peelnote')}</p>
+    <h3>${t('f_bits_stat')}</h3>
+    <canvas id="fp-heat" style="width:100%;height:auto;display:block"></canvas>
+    <div class="small" id="fpv-heatnote"></div>
+    <p class="small">${t('f_bits_note')}</p>`;
   container.innerHTML = html;
+  if (m === 'bits') {
+    const pb = $('fp-phasebtns');
+    pb.innerHTML = ['tower', 'sum', 'flip', 'peel'].map(id => `<button data-phase="${id}">${t('ph_' + id)}</button>`).join('');
+    pb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const PH = bitsPhases(getBits()); const ph = PH.list.find(x => x.id === b.dataset.phase); if (!ph) return; S.t = ph.start; S.playing = true; S.dir = 1; S.dirty = true; }));
+    heatKey = ''; drawHeat();
+  }
   const kin = $('fpk'), kr = $('fpkr');
   if (kin) {
     const C = F.curve, kmax = Math.max(2, C.n - 1);
@@ -551,6 +780,41 @@ function updateFormulas(fr) {
     set('e1x', P1.x); set('e1y', P1.y); set('le1', lg(P1)); set('lle1', (Lm * lg(P)) % n); set('ok1', dmodn(Lm * lg(P), lg(P1), n) ? '<span class="okmark">✓</span>' : '');
     set('e2x', P2.x); set('e2y', P2.y); set('le2', lg(P2)); set('lle2', (Lm * Lm % n * lg(P)) % n); set('ok2', dmodn(Lm * Lm % n * lg(P), lg(P2), n) ? '<span class="okmark">✓</span>' : '');
     set('endonote', t('f_endo_l', (Lm * Lm + Lm + 1) % n));
+  } else if (m === 'bits') {
+    const pl = fr.plan, G = C.G; if (!pl || !fr.register) return;
+    const L = pl.L, B = Math.max(1, (C.p - 1).toString(2).length), cur = fr.register.cur;
+    set('gx', G.x); set('gy', G.y); set('k', F.k); set('L', L); set('nm1', n - 1); set('nm1b', (n - 1).toString(2));
+    set('bits', pl.bits.slice().reverse().map((b, idx) => { const i = L - 1 - idx; return i === cur && fr.phaseId !== 'peel' ? `<b style="color:#fff;background:#2b4a7c;padding:0 3px;border-radius:3px">${b}</b>` : `<span style="color:${b ? CB.bit1 : CB.bit0}">${b}</span>`; }).join(''));
+    set('qx', pl.Q.isO ? 'O' : pl.Q.x); set('qy', pl.Q.isO ? '' : pl.Q.y); set('lq', lg(pl.Q)); set('lok', okm(dmodn(F.k * lg(G), lg(pl.Q), n)));
+    set('bitsnow', `<span class="tag">${t('ph_' + fr.phaseId)}</span>${fr.phase}`);
+    document.querySelectorAll('#fp-phasebtns button').forEach(b => b.classList.toggle('on', b.dataset.phase === fr.phaseId));
+    const cell = q => q.isO ? 'O' : `(${q.x}, ${q.y})`;
+    const PH = fr.phases, phIdx = id => PH.list.findIndex(x => x.id === id), curIdx = phIdx(fr.phaseId);
+    const towerBuilt = i => i === 0 || curIdx > phIdx('tower') || (fr.phaseId === 'tower' && (i - 1 < fr.step || (i - 1 === fr.step && fr.f > 0.55)));
+    const flipBuilt = i => { const fi = phIdx('flip'); if (curIdx > fi) return true; if (curIdx < fi) return false; const c = L - 1 - i; return c < fr.step || (c === fr.step && fr.f > 0.55); };
+    const qx = pl.Q.isO ? 0 : pl.Q.x;
+    const hamming = (a, b) => { let d = a ^ b, c = 0; while (d) { c += d & 1; d >>= 1; } return c; };
+    let rows = `<table class="mul"><tr><th>i</th><th>k<sub>i</sub></th><th>T<sub>i</sub> = 2<sup>i</sup>G</th><th>log T<sub>i</sub></th><th>k′</th><th>Q′ = k′·G</th><th>Δx</th></tr>`;
+    for (let i = L - 1; i >= 0; i--) {
+      const tw = pl.tower[i], fl = pl.flips[L - 1 - i], tb = towerBuilt(i), fb = flipBuilt(i), isCur = cur === i && fr.phaseId !== 'peel';
+      rows += `<tr class="${isCur ? 'cur' : ''}"><td>${i}</td><td style="color:${pl.bits[i] ? CB.bit1 : CB.bit0}"><b>${pl.bits[i]}</b></td><td style="opacity:${tb ? 1 : 0.35}">${cell(tw.pt)}</td><td style="opacity:${tb ? 1 : 0.35}">${(1 << i) % n}</td><td style="opacity:${fb ? 1 : 0.35}">${fl.k2}${fl.wrapped ? '*' : ''}</td><td style="opacity:${fb ? 1 : 0.35}">${cell(fl.out)}</td><td style="opacity:${fb ? 1 : 0.35}">${fl.out.isO ? '—' : hamming(qx, fl.out.x) + '/' + B}</td></tr>`;
+    }
+    rows += `</table><div class="small">${t('f_bits_tablenote', B)}${pl.flips.some(x => x.wrapped) ? ' ' + t('f_bits_wrapnote', n) : ''}</div>`;
+    const tb = $('fp-bittable'); if (tb && tb.innerHTML !== rows) tb.innerHTML = rows;
+    let prow;
+    if (!pl.nOdd) prow = `<p class="small">${t('f_bits_peel_even', n)}</p>`;
+    else {
+      const pi = phIdx('peel');
+      prow = `<table class="mul"><tr><th>d</th><th>Y<sub>d</sub></th><th>log Y<sub>d</sub></th><th>k<sub>d</sub></th><th>Y<sub>d</sub> − k<sub>d</sub>·G</th><th>Y<sub>d+1</sub> = ${pl.halfScalar}·(…)</th><th>log</th></tr>`;
+      pl.peel.forEach((pe, d) => {
+        const built = curIdx > pi || (fr.phaseId === 'peel' && (d < fr.step || (d === fr.step && fr.f > 0.15)));
+        const done = curIdx > pi || (fr.phaseId === 'peel' && (d < fr.step || (d === fr.step && fr.f > 0.95)));
+        prow += `<tr class="${fr.phaseId === 'peel' && d === fr.step ? 'cur' : ''}" style="opacity:${built ? 1 : 0.35}"><td>${d}</td><td>${cell(pe.Y)}</td><td>${pe.logY}</td><td style="color:${pe.bit ? CB.bit1 : CB.bit0}"><b>${built ? pe.bit : '?'}</b></td><td>${cell(pe.Y1)}</td><td style="opacity:${done ? 1 : 0.5}">${cell(pe.H)}</td><td style="opacity:${done ? 1 : 0.5}">${pe.logH}</td></tr>`;
+      });
+      prow += '</table>';
+    }
+    const pt = $('fp-peeltable'); if (pt && pt.innerHTML !== prow) pt.innerHTML = prow;
+    drawHeat();
   }
 }
 function buildParams(container) {
@@ -601,8 +865,10 @@ function updateGroupInfo(fr) {
   for (const g of fr.group) if (Number.isFinite(g.theta)) rows.push([`log ${g.label}`, `${Math.round(g.theta * C.n)} ${t('g_of')} ${C.n}`]);
   el.innerHTML = rows.map(r => `<span>${r[0]}</span><span>${r[1]}</span>`).join('');
 }
-function setMode(m) { F.mode = m; S.t = 0; S.playing = true; S.dirty = true; S.staticDirty = true; F.planCache = F.bsgsCache = null; }
+function setMode(m) { F.mode = m; S.t = 0; S.playing = true; S.dirty = true; S.staticDirty = true; F.planCache = F.bsgsCache = null; document.body.classList.toggle('mode-bits', m === 'bits'); }
 
 setCurve(F.p, F.a, F.b, false);
+// высота подписи влияет на раскладку решётки: перерисовать, когда она меняется
+if (typeof ResizeObserver !== 'undefined' && $('caption2d')) new ResizeObserver(() => { S.dirty = true; }).observe($('caption2d'));
 window.FP = { F, PRESETS, L, t, setCurve, setMode, modeInfo, computeFrame, render2d, pointer, buildStatic3d, updateDynamic3d, buildFormulas, updateFormulas, buildParams, refreshInfo, updateGroupInfo };
 })();

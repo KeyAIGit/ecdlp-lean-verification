@@ -957,7 +957,7 @@ def build_sponsorship(product: dict, stats: dict) -> str:
 def build_explainer(product: dict) -> str:
     app = EXPLAINER_APP_PATH
     return editorial_page(product, "ecdlp-explainer", "Interactive explainer", "secp256k1 in miniature.",
-        "An interactive explainer of the elliptic-curve group law, scalar multiplication, the discrete-logarithm problem and the j = 0 endomorphism on small, fully enumerable copies of the secp256k1 curve. Educational toy curves only.", f"""
+        "An interactive explainer of the elliptic-curve group law, scalar multiplication, where each bit of the key goes, the discrete-logarithm problem and the j = 0 endomorphism on small, fully enumerable copies of the secp256k1 curve. Educational toy curves only.", f"""
   <section class="band band--white" id="explainer"><div class="shell">
     <div class="section-heading section-heading--wide"><p class="eyebrow">Toy curves y² = x³ + 7 over F<sub>p</sub>, p ≤ 1200</p>
       <h2 id="explainer-title">Every point drawn, every logarithm known.</h2>
@@ -971,6 +971,7 @@ def build_explainer(product: dict) -> str:
     <div class="editorial-copy">
       <p><strong>P + Q.</strong> The chord-and-tangent law over a finite field: the slope λ, the third intersection and the reflection y ↦ p − y, with division replaced by a modular inverse. The plane modulo p is also shown as a torus, on which the line is a genuine line wound λ times.</p>
       <p><strong>k·G.</strong> Double-and-add read off the binary digits of k, with the operation count, so that the cost for a 256-bit scalar can be read from the toy.</p>
+      <p><strong>Bits of k.</strong> Where each bit of the key goes: the doubling tower 2<sup>i</sup>·G, the sum over the 1-bits, what happens to Q when one bit is flipped, and the inverse — peeling the bits off Q by parity, subtraction and halving — which makes the equivalence between the last bit of the logarithm and the whole logarithm visible step by step.</p>
       <p><strong>ECDLP.</strong> Baby-step giant-step on a hidden k, animated on the point cloud and on the circle of logarithms; the cost scaling to ≈ 2¹²⁸ steps for secp256k1 is stated next to the result.</p>
       <p><strong>φ: β, λ.</strong> The endomorphism (x, y) ↦ (βx, y) of the j = 0 family, equal to multiplication by λ, together with a BigInt check of the real secp256k1 constants β and λ.</p>
       <p>Presets include curves that behave like secp256k1 (prime order, p ≡ 1 mod 3) and deliberately weak relatives: anomalous curves (#E = p) and supersingular ones with embedding degree 2.</p>

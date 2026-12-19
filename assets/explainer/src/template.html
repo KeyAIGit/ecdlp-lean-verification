@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ECDLP Explainer — the secp256k1 family over small finite fields</title>
-<meta name="description" content="Interactive explainer: elliptic-curve point addition, scalar multiplication k·G, the discrete logarithm problem (baby-step giant-step) and the j = 0 endomorphism, on small copies of the secp256k1 curve y² = x³ + 7 over F_p. Educational toy curves only.">
+<meta name="description" content="Interactive explainer: elliptic-curve point addition, scalar multiplication k·G, where each bit of the key goes in Q = k·G, the discrete logarithm problem (baby-step giant-step) and the j = 0 endomorphism, on small copies of the secp256k1 curve y² = x³ + 7 over F_p. Educational toy curves only.">
 <style>
 /*__CSS__*/
 .langtoggle{display:flex;gap:4px;border-left:1px solid var(--line);padding-left:10px}
@@ -23,6 +23,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
   <nav id="modesFp">
     <button data-fmode="add"><span class="en">P + Q</span><span class="ru">P + Q</span></button>
     <button data-fmode="kg">k·G</button>
+    <button data-fmode="bits"><span class="en">Bits of k</span><span class="ru">Биты k</span></button>
     <button data-fmode="log">ECDLP</button>
     <button data-fmode="endo">φ: β, λ</button>
   </nav>
@@ -109,6 +110,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li><b>The group law is the same over every field.</b> A line meets a cubic in three points (counting O); P + Q = −(P∗Q); the slope λ, x₃ = λ² − x₁ − x₂ and y₃ = λ(x₁ − x₃) − y₁ are the same formulas, with division replaced by multiplication by an inverse mod p. Associativity and the doubling formula carry over unchanged.</li>
           <li><b>Hasse:</b> |#E(F<sub>p</sub>) − (p + 1)| ≤ 2√p. A curve over F<sub>p</sub> has about p points.</li>
           <li><b>Scalar multiplication is cheap:</b> double-and-add needs ≈ 2 log₂ k operations, so k·G for a 256-bit k costs a few hundred additions.</li>
+          <li><b>Where a bit of the key goes.</b> Q = k·G = Σ k<sub>i</sub>·2<sup>i</sup>G: bit i of k decides whether the fixed point 2<sup>i</sup>G enters the sum, and changing that bit moves Q by exactly that point. The map k ↦ k·G is one-to-one on 0…n − 1, so Q holds every bit of k; nothing is lost, it is only expensive to read back. The last bit is the parity of log Q, and an oracle for it recovers all of k by L rounds of “subtract G if odd, then halve” (halving is multiplication by (n + 1)/2, unique when n is odd) — so the last bit is exactly as hard as the whole logarithm. The “Bits of k” mode shows all four steps.</li>
           <li><b>The discrete logarithm:</b> given G and Q = k·G, find k. Baby-step giant-step and Pollard ρ need about √n group operations; for secp256k1 (n ≈ 2²⁵⁶) that is ≈ 2¹²⁸, which is infeasible. No faster general method is known; the Shoup–Nechaev bound says none exists in the generic-group model. That ECDLP is hard for secp256k1 specifically is a conjecture supported by the absence of algorithms, not a theorem.</li>
           <li><b>Which curves are weak:</b> anomalous curves (#E = p) fall to Smart’s p-adic lift in polynomial time; curves with small embedding degree (supersingular ones among them) fall to MOV/Frey–Rück pairing transfer; curves whose group order is smooth fall to Pohlig–Hellman. secp256k1 avoids all three: #E is prime, the embedding degree is huge, and #E ≠ p.</li>
           <li><b>The j = 0 endomorphism.</b> Because a = 0 and p ≡ 1 (mod 3), (x, y) ↦ (βx, y) with β³ = 1 is an endomorphism equal to multiplication by λ, λ³ ≡ 1 (mod n). It gives the GLV speed-up and a factor-√3 speed-up for Pollard ρ (security ≈ 2¹²⁷·⁸).</li>
@@ -118,6 +120,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li>The <b>torus</b> is the plane modulo p with both coordinates wrapped; it is a picture of F<sub>p</sub> × F<sub>p</sub>, not of the curve’s own geometry. A “line” over F<sub>p</sub> is p lattice points; drawing it as a continuous wound line is a convenience and is switched off when the slope is large.</li>
           <li>The <b>logarithm circle</b> and the point colours use log<sub>G</sub>, computed here by brute force. Any picture that shows logarithms is only possible because p is tiny.</li>
           <li>The <b>wires</b> view puts curve points below and their logarithms above. The tangle is the honest picture: there is no local structure to exploit, unlike the smooth ribbon one gets for the same curve over the real numbers, where the logarithm is an elliptic integral.</li>
+          <li>In the <b>Bits of k</b> mode the bit register, the two-colour painting of the points by one bit of their logarithm, and the heat map of “which key bit changes which digit of x” are presentation devices; the colours again rely on the brute-force table. The statistics are over all keys of a toy curve and say nothing quantitative about the full-size curve.</li>
           <li>Animation phases, colours and the layout of the construction steps are presentation choices.</li>
         </ul></div></details>
       <details><summary>How this relates to the real curve</summary><div class="note phys">
@@ -133,6 +136,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li><b>Групповой закон один и тот же над любым полем.</b> Прямая пересекает кубику в трёх точках (с учётом O); P + Q = −(P∗Q); наклон λ, x₃ = λ² − x₁ − x₂ и y₃ = λ(x₁ − x₃) − y₁ — те же формулы, только деление заменено умножением на обратный по модулю p. Ассоциативность и формула удвоения переносятся без изменений.</li>
           <li><b>Хассе:</b> |#E(F<sub>p</sub>) − (p + 1)| ≤ 2√p. Кривая над F<sub>p</sub> имеет порядка p точек.</li>
           <li><b>Умножать дёшево:</b> удвоение–сложение требует ≈ 2 log₂ k операций, поэтому k·G для 256-битного k — несколько сотен сложений.</li>
+          <li><b>Куда уходит бит ключа.</b> Q = k·G = Σ k<sub>i</sub>·2<sup>i</sup>G: бит i решает, входит ли в сумму фиксированная точка 2<sup>i</sup>G, а смена этого бита сдвигает Q ровно на эту точку. Отображение k ↦ k·G взаимно однозначно на 0…n − 1, поэтому в Q есть каждый бит k: ничего не теряется, прочитать обратно лишь дорого. Последний бит — чётность log Q, и оракул чётности восстанавливает весь k за L шагов «вычесть G, если нечётно, затем поделить пополам» (деление пополам — умножение на (n + 1)/2, однозначное при нечётном n), так что последний бит ровно так же труден, как весь логарифм. Режим «Биты k» показывает все четыре шага.</li>
           <li><b>Дискретный логарифм:</b> по G и Q = k·G найти k. Baby-step giant-step и Поллард ρ требуют около √n групповых операций; для secp256k1 (n ≈ 2²⁵⁶) это ≈ 2¹²⁸ — невыполнимо. Более быстрого общего метода не известно; оценка Шупа–Нечаева говорит, что в модели общей группы его и нет. То, что ECDLP трудна именно для secp256k1, — гипотеза, подкреплённая отсутствием алгоритмов, а не теорема.</li>
           <li><b>Какие кривые слабы:</b> аномальные (#E = p) ломаются p-адическим подъёмом Смарта за полиномиальное время; кривые с малой степенью вложения (в том числе суперсингулярные) — переносом через спаривание (MOV / Фрей–Рюк); кривые с гладким порядком группы — методом Полига–Хеллмана. secp256k1 избегает всех трёх: #E простое, степень вложения огромна, #E ≠ p.</li>
           <li><b>Эндоморфизм j = 0.</b> Поскольку a = 0 и p ≡ 1 (mod 3), отображение (x, y) ↦ (βx, y) с β³ = 1 — эндоморфизм, равный умножению на λ, λ³ ≡ 1 (mod n). Он даёт ускорение GLV и ускорение Полларда ρ в √3 раз (стойкость ≈ 2¹²⁷·⁸).</li>
@@ -142,6 +146,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li><b>Тор</b> — плоскость по модулю p с зацикленными координатами; это картинка F<sub>p</sub> × F<sub>p</sub>, а не собственной геометрии кривой. «Прямая» над F<sub>p</sub> — p точек решётки; непрерывная намотанная линия — удобство, и при большом наклоне она отключается.</li>
           <li><b>Окружность логарифмов</b> и цвета точек используют log<sub>G</sub>, посчитанный здесь перебором. Любая картинка с логарифмами возможна только потому, что p крошечное.</li>
           <li>Вид <b>«провода»</b> ставит точки кривой внизу, а их логарифмы вверху. Клубок — честная картина: локальной структуры, которую можно использовать, нет, в отличие от гладкой ленты для той же кривой над вещественными числами, где логарифм — эллиптический интеграл.</li>
+          <li>В режиме <b>«Биты k»</b> регистр битов, двуцветная раскраска точек по одному биту их логарифма и тепловая карта «какой бит ключа меняет какой разряд x» — приёмы оформления; цвета снова опираются на таблицу, построенную перебором. Статистика собрана по всем ключам игрушечной кривой и ничего количественного о полноразмерной кривой не говорит.</li>
           <li>Фазы анимации, цвета и компоновка шагов построения — выбор оформления.</li>
         </ul></div></details>
       <details><summary>Как это связано с настоящей кривой</summary><div class="note phys">

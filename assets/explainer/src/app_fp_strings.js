@@ -72,7 +72,44 @@ root.FP_STRINGS = {
     c3_wires: 'Внизу — точки кривой, вверху — окружность логарифмов, провод соединяет точку с её log<sub>G</sub>. Над ℝ та же картина была бы гладкой лентой (θ вычислим интегралом), здесь — клубок. Распутать клубок без таблицы и есть задача ECDLP.',
     c3_helix: 'Основание — окружность логарифмов, высота — множитель m. Точка m·G стоит под углом m·log G / n; <span style="color:#ffe066">жёлтый</span> прыжок — удвоение, белый — прибавление G. Сама окружность получена перебором, а не формулой.',
     s3_pts: p => 'точки кривой (x, y) над F' + sub(p), s3_circle: 'окружность логарифмов: угол = log/n', s3_O: 'O (log 0)', s3_tor: 'x по большому кругу, y по малому', s3_eq: 'y = p/2',
-    v_torus: 'тор', v_wires: 'провода', v_helix: 'спираль k·log', tag_torus: '3D · тор = плоскость mod p', tag_wires: '3D · точки → логарифмы', tag_helix: '3D · спираль'
+    v_torus: 'тор', v_wires: 'провода', v_helix: 'спираль k·log', tag_torus: '3D · тор = плоскость mod p', tag_wires: '3D · точки → логарифмы', tag_helix: '3D · спираль',
+    // режим «биты»
+    mode_bits: 'F<sub>p</sub>: куда уходит каждый бит ключа k в точке Q = k·G',
+    ph_tower: 'Башня', ph_sum: 'Сумма', ph_flip: 'Сдвиг бита', ph_peel: 'Снятие битов',
+    reg_tower: 'башня Tᵢ = 2ⁱ·G строится без k', reg_sum: m => `накоплено m = ${m}: сумма по уже учтённым битам`, reg_peel: (kn, L) => `известно ${kn} из ${L} бит — младшие первыми`, reg_wrap: ' (k + 2ⁱ ≥ n: свёрнуто по модулю n)',
+    ring_bit: i => `бит ${i} логарифма:`,
+    helix_O: 'O (log 0)', helix_h: 'высота = множитель m', helix_c: 'окружность логарифмов: угол = log/n',
+    bits_tower_phase: (s, tot, j) => `Фаза 1/4 — башня удвоений: шаг ${s} из ${tot}: T${sub(j + 1)} = 2·T${sub(j)}`,
+    bits_tower_cap: (j, lam, logT, n, L) => `<b>Башня удвоений.</b> T₀ = G, T${sub(j + 1)} = 2·T${sub(j)} = 2<sup>${j + 1}</sup>·G — касательная в T${sub(j)}, λ = ${lam}; log T${sub(j + 1)} = 2<sup>${j + 1}</sup> mod ${n} = ${logT}. Башня не зависит от k: это L = ${L} точек, по одной на каждый двоичный разряд ключа (ключи 0…n − 1). На окружности логарифмов угол каждый раз удваивается; на решётке точки башни разбросаны без видимого порядка.`,
+    bits_sum_phase: (i, L, b, mIn, mOut) => `Фаза 2/4 — сумма по битам: бит ${i} из ${L} равен ${b}${b ? ` — прибавляем T${sub(i)}: ${mIn}G + ${1 << i}G = ${mOut}G` : ` — T${sub(i)} пропускаем, остаётся ${mOut}G`}`,
+    bits_sum_cap: (i, b, mIn, mOut, logT, k, L, done, logQ, n) => done
+      ? `<b>Q = ${k}·G собрана.</b> Каждый единичный бит внёс ровно одну точку башни: Q = Σ k<sub>i</sub>·T<sub>i</sub>; log Q = ${logQ} = k ✓. Ни один бит не потерян: отображение k ↦ k·G на 0…n − 1 взаимно однозначно, и в Q записаны все L = ${L} разрядов — но не по отдельности, а как одна точка решётки.`
+      : b ? `<b>Бит ${i} = 1.</b> Прибавляем T${sub(i)} = 2<sup>${i}</sup>·G (секущая через ${mIn === 0 ? 'O' : mIn + 'G'} и T${sub(i)}): ${mIn}G → ${mOut}G. На окружности это поворот на log T${sub(i)} = ${logT}; на решётке — прыжок без видимой связи со старой точкой. Накопленное m = ${mOut} = ${mOut.toString(2)}₂ — ровно уже учтённые младшие биты k.`
+        : `<b>Бит ${i} = 0.</b> T${sub(i)} = 2<sup>${i}</sup>·G в сумму не входит — информация «ноль» хранится как отсутствие этой точки: m остаётся ${mOut}. Следующий бит весит вдвое больше, как и следующая точка башни.`,
+    bits_flip_phase: (i, L, b) => `Фаза 3/4 — сдвиг одного бита: бит ${i} из ${L} (сейчас ${b}) ${b ? `сброшен → Q′ = Q − T${sub(i)}` : `установлен → Q′ = Q + T${sub(i)}`}`,
+    bits_flip_cap: (i, b, k, k2, wrapped, raw, n, L, logT) => {
+      const base = `<b>Если бы бит ${i} был другим:</b> k′ = ${wrapped ? `${raw} ≥ n → ${k2}` : k2}, Q′ = Q ${b ? '−' : '+'} T${sub(i)} — хорда через Q и ${b ? '−' : ''}T${sub(i)}, отражение.${wrapped ? ` (k + 2<sup>${i}</sup> выходит за n − 1 = ${n - 1}: ключи — вычеты по модулю n, а не любые ${L}-битные строки.)` : ''} k и k′ различаются на одну фиксированную точку башни: на окружности это сдвиг на ${logT} ${logT === 1 ? 'позицию — <b>соседняя точка</b>' : 'позиций'}, на решётке Q и Q′ ничем не похожи.`;
+      const col = ` Цвет точки — бит ${i} её логарифма: на окружности ровные полосы по 2<sup>${i}</sup>, на решётке без узора${wrapped ? '.' : '; Q и Q′ всегда разного цвета.'}`;
+      const lsb = i === 0 ? ` <b>Крайний бит:</b> по координатам Q не видно, чётен ли её логарифм, — а это и есть бит 0.` : '';
+      return base + col + lsb;
+    },
+    bits_peel_phase: (d, L, b) => `Фаза 4/4 — снятие битов: разряд ${d} из ${L}${b === null ? ' — читаем чётность log Y' + sub(d) : ` — бит k${sub(d)} = ${b}${b ? ', вычитаем G и делим пополам' : ', делим пополам'}`}`,
+    bits_peel_cap: (d, logY, b, logY1, half, logH, n, done, k, hIsO, yIsO, L) => done
+      ? `<b>Все ${L} бит вернулись: k = ${k}.</b> Удвоение и сложение вперёд, вычитание и деление пополам назад: k ↦ k·G ничего не теряет. Единственное, что понадобилось на каждом шаге и чего нет на решётке, — чётность логарифма. Здесь её дала таблица; для secp256k1 оракул чётности равносилен решению ECDLP: с ним ключ снимается за 256 шагов, а значит, прочитать последний бит не легче, чем найти весь ключ.`
+      : `<b>Снятие бита ${d}.</b> ${yIsO ? `Y${sub(d)} = O: log = 0, все оставшиеся биты — нули.` : `log Y${sub(d)} = ${logY} = ⌊k / 2<sup>${d}</sup>⌋; его чётность — бит k${sub(d)}${b === null ? ' (читаем из таблицы логарифмов)' : ` = ${b}`}.`} ${b ? `Вычитаем G: log ${logY} → ${logY1}, чётное. ` : ''}${yIsO || b === null ? '' : `Делим пополам: Y${sub(d + 1)} = ${half}·(…), потому что 2·${half} ≡ 1 (mod ${n}) — у точки ровно одна половина, когда n нечётно; log ${logY1} → ${logH}${hIsO ? ' (O)' : ''}. Так следующий бит становится крайним и снимается тем же способом.`}`,
+    f_bits_title: 'Куда уходит бит ключа', f_bits_L: 'бит',
+    f_bits_sumnote: 'Четыре фазы — одна и та же арифметика группы. Башня T<sub>i</sub> = 2<sup>i</sup>·G не зависит от k; сумма по единичным битам даёт Q; сдвиг бита i переводит Q в Q ∓ T<sub>i</sub>; снятие битов — обратный ход: чётность логарифма, вычитание G, деление пополам.',
+    f_bits_bytable: 'По разрядам',
+    f_bits_flipnote: 'k′ — ключ с изменённым битом i, Q′ = k′·G; Δx — сколько двоичных разрядов координаты x различаются у Q и Q′. Одного бита ключа хватает, чтобы x изменился примерно наполовину.',
+    f_bits_tablenote: B => `Δx считается по ${B} разрядам x (x < p).`,
+    f_bits_wrapnote: n => `* k + 2<sup>i</sup> ≥ n: ключи — вычеты по модулю n = ${n}; строка с установленным битом сама по себе ключом не является, показана точка (k + 2<sup>i</sup> − n)·G.`,
+    f_bits_peel: 'Снятие битов: вычитание и деление пополам',
+    f_bits_peelnote: 'Бит k<sub>d</sub> — чётность log Y<sub>d</sub>; она взята из таблицы логарифмов, построенной перебором. Деление пополам — умножение на (n + 1)/2: логарифма оно не требует, но работает только при нечётном n.',
+    f_bits_peel_even: n => `n = ${n} чётно: число 2 не обратимо по модулю n, у точки две «половины», и снятие битов делением пополам неоднозначно. Фаза пропущена; выберите G нечётного (простого) порядка.`,
+    f_bits_stat: 'Статистика по всем ключам',
+    heat_cols: 'бит j координаты x(Q)', heat_rows: 'бит i ключа k',
+    heat_note: (L, B, mean, ham, pmin, pmax, p) => `Ячейка (i, j) — доля ключей, у которых смена бита i ключа меняет бит j координаты x точки k·G; по ${pmin === pmax ? pmin : pmin + '–' + pmax} парам (k, k ⊕ 2<sup>i</sup>) на строку. Среднее ${(mean * 100).toFixed(0)} %. Среднее число изменившихся разрядов x по битам ключа (старший → младший): ${ham} из ${B}. Крайний левый разряд x может меняться реже лишь потому, что x < p = ${p}: это свойство записи чисел, а не кривой. Ни один разряд x не «помнит» какой-то один бит k.`,
+    f_bits_note: 'Что здесь доказано, а что показано. Доказано конструкцией: k ↦ k·G взаимно однозначно на 0…n − 1, поэтому Q содержит все биты k; оракул чётности логарифма восстанавливает k за L шагов, поэтому младший бит дискретного логарифма ровно так же труден, как весь логарифм. Показано на игрушечной кривой: как бит ключа рассеивается по координатам точки. Для остальных битов по отдельности есть теоремы о стойкости (Хостад и Неслунд, 2004, для логарифма по простому модулю); здесь они не иллюстрируются.'
   },
   en: {
     mode_add: 'F<sub>p</sub>: addition P + Q', mode_kg: 'F<sub>p</sub>: scalar multiplication Q = k·G',
@@ -141,7 +178,44 @@ root.FP_STRINGS = {
     c3_wires: 'Below: the curve points; above: the logarithm circle; each wire joins a point to its log<sub>G</sub>. Over ℝ the same picture would be a smooth ribbon (θ is computable by an integral); here it is a tangle. Untangling it without the table is the ECDLP.',
     c3_helix: 'The base is the logarithm circle, height is the multiplier m. The point m·G sits at angle m·log G / n; a <span style="color:#ffe066">yellow</span> jump is a doubling, a white one adds G. The circle itself was obtained by exhaustion, not by a formula.',
     s3_pts: p => 'curve points (x, y) over F' + sub(p), s3_circle: 'logarithm circle: angle = log/n', s3_O: 'O (log 0)', s3_tor: 'x along the large circle, y along the small', s3_eq: 'y = p/2',
-    v_torus: 'torus', v_wires: 'wires', v_helix: 'helix k·log', tag_torus: '3D · torus = plane mod p', tag_wires: '3D · points → logarithms', tag_helix: '3D · helix'
+    v_torus: 'torus', v_wires: 'wires', v_helix: 'helix k·log', tag_torus: '3D · torus = plane mod p', tag_wires: '3D · points → logarithms', tag_helix: '3D · helix',
+    // bits mode
+    mode_bits: 'F<sub>p</sub>: where each bit of the key k goes in Q = k·G',
+    ph_tower: 'Tower', ph_sum: 'Sum', ph_flip: 'Flip a bit', ph_peel: 'Peel the bits',
+    reg_tower: 'the tower Tᵢ = 2ⁱ·G is built without k', reg_sum: m => `accumulated m = ${m}: the sum over the bits used so far`, reg_peel: (kn, L) => `${kn} of ${L} bits known — least significant first`, reg_wrap: ' (k + 2ⁱ ≥ n: reduced mod n)',
+    ring_bit: i => `bit ${i} of log:`,
+    helix_O: 'O (log 0)', helix_h: 'height = multiplier m', helix_c: 'logarithm circle: angle = log/n',
+    bits_tower_phase: (s, tot, j) => `Phase 1/4 — doubling tower: step ${s} of ${tot}: T${sub(j + 1)} = 2·T${sub(j)}`,
+    bits_tower_cap: (j, lam, logT, n, L) => `<b>The doubling tower.</b> T₀ = G, T${sub(j + 1)} = 2·T${sub(j)} = 2<sup>${j + 1}</sup>·G — the tangent at T${sub(j)}, λ = ${lam}; log T${sub(j + 1)} = 2<sup>${j + 1}</sup> mod ${n} = ${logT}. The tower does not depend on k: it is L = ${L} points, one per binary digit of the key (keys are 0…n − 1). On the logarithm circle the angle doubles each time; on the lattice the tower points are scattered with no visible order.`,
+    bits_sum_phase: (i, L, b, mIn, mOut) => `Phase 2/4 — sum over the bits: bit ${i} of ${L} is ${b}${b ? ` — add T${sub(i)}: ${mIn}G + ${1 << i}G = ${mOut}G` : ` — skip T${sub(i)}, still ${mOut}G`}`,
+    bits_sum_cap: (i, b, mIn, mOut, logT, k, L, done, logQ, n) => done
+      ? `<b>Q = ${k}·G is assembled.</b> Every 1-bit contributed exactly one tower point: Q = Σ k<sub>i</sub>·T<sub>i</sub>; log Q = ${logQ} = k ✓. No bit is lost: k ↦ k·G is one-to-one on 0…n − 1, so all L = ${L} digits are stored in Q — not separately, but as a single lattice point.`
+      : b ? `<b>Bit ${i} = 1.</b> Add T${sub(i)} = 2<sup>${i}</sup>·G (the secant through ${mIn === 0 ? 'O' : mIn + 'G'} and T${sub(i)}): ${mIn}G → ${mOut}G. On the circle this is a rotation by log T${sub(i)} = ${logT}; on the lattice, a jump with no visible relation to the previous point. The running value m = ${mOut} = ${mOut.toString(2)}₂ is exactly the low bits of k used so far.`
+        : `<b>Bit ${i} = 0.</b> T${sub(i)} = 2<sup>${i}</sup>·G is left out — the information “zero” is stored as the absence of this point: m stays ${mOut}. The next bit weighs twice as much, and so does the next tower point.`,
+    bits_flip_phase: (i, L, b) => `Phase 3/4 — flip one bit: bit ${i} of ${L} (now ${b}) ${b ? `cleared → Q′ = Q − T${sub(i)}` : `set → Q′ = Q + T${sub(i)}`}`,
+    bits_flip_cap: (i, b, k, k2, wrapped, raw, n, L, logT) => {
+      const base = `<b>If bit ${i} were different:</b> k′ = ${wrapped ? `${raw} ≥ n → ${k2}` : k2}, Q′ = Q ${b ? '−' : '+'} T${sub(i)} — the chord through Q and ${b ? '−' : ''}T${sub(i)}, then the reflection.${wrapped ? ` (k + 2<sup>${i}</sup> exceeds n − 1 = ${n - 1}: keys are residues mod n, not arbitrary ${L}-bit strings.)` : ''} k and k′ differ by one fixed tower point: on the circle a shift by ${logT} ${logT === 1 ? 'position — <b>the neighbouring point</b>' : 'positions'}, on the lattice Q and Q′ look nothing alike.`;
+      const col = ` Point colour = bit ${i} of its logarithm: clean bands of 2<sup>${i}</sup> on the circle, no pattern on the lattice${wrapped ? '.' : '; Q and Q′ always differ in colour.'}`;
+      const lsb = i === 0 ? ` <b>The last bit:</b> the coordinates of Q do not show whether its logarithm is even — and that is exactly bit 0.` : '';
+      return base + col + lsb;
+    },
+    bits_peel_phase: (d, L, b) => `Phase 4/4 — peel the bits: digit ${d} of ${L}${b === null ? ' — read the parity of log Y' + sub(d) : ` — bit k${sub(d)} = ${b}${b ? ', subtract G and halve' : ', halve'}`}`,
+    bits_peel_cap: (d, logY, b, logY1, half, logH, n, done, k, hIsO, yIsO, L) => done
+      ? `<b>All ${L} bits are back: k = ${k}.</b> Double-and-add forward, subtract-and-halve backward: k ↦ k·G loses nothing. The one thing every step needed, and the lattice does not show, is the parity of the logarithm. Here the table supplied it; for secp256k1 a parity oracle is equivalent to solving the ECDLP: with it the key is peeled in 256 steps, so reading the last bit is no easier than finding the whole key.`
+      : `<b>Peeling bit ${d}.</b> ${yIsO ? `Y${sub(d)} = O: log = 0, all remaining bits are zero.` : `log Y${sub(d)} = ${logY} = ⌊k / 2<sup>${d}</sup>⌋; its parity is bit k${sub(d)}${b === null ? ' (read from the logarithm table)' : ` = ${b}`}.`} ${b ? `Subtract G: log ${logY} → ${logY1}, even. ` : ''}${yIsO || b === null ? '' : `Halve: Y${sub(d + 1)} = ${half}·(…), because 2·${half} ≡ 1 (mod ${n}) — a point has exactly one half when n is odd; log ${logY1} → ${logH}${hIsO ? ' (O)' : ''}. The next bit is now the last one, and comes off the same way.`}`,
+    f_bits_title: 'Where a bit of the key goes', f_bits_L: 'bits',
+    f_bits_sumnote: 'The four phases are the same group arithmetic. The tower T<sub>i</sub> = 2<sup>i</sup>·G does not depend on k; the sum over the 1-bits gives Q; flipping bit i moves Q to Q ∓ T<sub>i</sub>; peeling runs backwards: parity of the logarithm, subtract G, halve.',
+    f_bits_bytable: 'Digit by digit',
+    f_bits_flipnote: 'k′ is the key with bit i changed, Q′ = k′·G; Δx counts the binary digits of the x-coordinate that differ between Q and Q′. One bit of the key is enough to change about half of x.',
+    f_bits_tablenote: B => `Δx is counted over the ${B} digits of x (x < p).`,
+    f_bits_wrapnote: n => `* k + 2<sup>i</sup> ≥ n: keys are residues mod n = ${n}; the string with that bit set is not itself a key, so the point (k + 2<sup>i</sup> − n)·G is shown.`,
+    f_bits_peel: 'Peeling the bits: subtract and halve',
+    f_bits_peelnote: 'Bit k<sub>d</sub> is the parity of log Y<sub>d</sub>, taken from the logarithm table built by exhaustion. Halving is multiplication by (n + 1)/2: it needs no logarithm, but works only for odd n.',
+    f_bits_peel_even: n => `n = ${n} is even: 2 is not invertible mod n, a point has two “halves”, and peeling by halving is ambiguous. The phase is skipped; choose a G of odd (prime) order.`,
+    f_bits_stat: 'Statistics over all keys',
+    heat_cols: 'bit j of x(Q)', heat_rows: 'bit i of the key k',
+    heat_note: (L, B, mean, ham, pmin, pmax, p) => `Cell (i, j): the fraction of keys for which changing bit i of the key changes bit j of the x-coordinate of k·G; ${pmin === pmax ? pmin : pmin + '–' + pmax} pairs (k, k ⊕ 2<sup>i</sup>) per row. Mean ${(mean * 100).toFixed(0)} %. Average number of changed digits of x per key bit (most → least significant): ${ham} of ${B}. The leftmost digit of x may change less often only because x < p = ${p}: a property of the number representation, not of the curve. No digit of x “remembers” any single bit of k.`,
+    f_bits_note: 'What is proved here and what is shown. Proved, by construction: k ↦ k·G is one-to-one on 0…n − 1, so Q contains every bit of k; and a parity oracle for the logarithm recovers k in L steps, so the least significant bit of the discrete logarithm is exactly as hard as the whole logarithm. Shown on a toy curve: how a key bit is spread over the coordinates of the point. For the other bits individually there are hardness theorems (Håstad and Näslund, 2004, for the logarithm modulo a prime); they are not illustrated here.'
   }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
