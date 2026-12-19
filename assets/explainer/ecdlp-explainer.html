@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ECDLP Explainer — the secp256k1 family over small finite fields</title>
-<meta name="description" content="Interactive explainer: elliptic-curve point addition, scalar multiplication k·G, the discrete logarithm problem (baby-step giant-step) and the j = 0 endomorphism, on small copies of the secp256k1 curve y² = x³ + 7 over F_p. Educational toy curves only.">
+<meta name="description" content="Interactive explainer: elliptic-curve point addition, scalar multiplication k·G, where each bit of the key goes in Q = k·G, the discrete logarithm problem (baby-step giant-step) and the j = 0 endomorphism, on small copies of the secp256k1 curve y² = x³ + 7 over F_p. Educational toy curves only.">
 <style>
 :root{
   --bg:#0b0f17; --bg2:#111827; --panel:#0f1623; --line:#1f2a3a; --txt:#e6edf6; --mut:#8b9bb4; --dim:#5b6b84;
@@ -137,6 +137,13 @@ table.mul tr.cur td{background:#132742}
   #modes button{padding:5px 8px;font-size:12.5px}
   #timeline .tbtn{min-width:32px;padding:5px 6px}
 }
+/* режим «биты»: кнопки фаз */
+.phasebtns{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 8px}
+.phasebtns button{padding:4px 9px;font-size:12.5px}
+.phasebtns button.on{border-color:#a9e34b;color:#e9ecef;background:rgba(169,227,75,0.14)}
+#fp-heat{margin-top:4px;border-radius:6px}
+body.mode-bits #tag2d{display:none}
+@media (max-width:1000px){ body.mode-bits #views{height:78vh} body.mode-bits #views.col{height:120vh} }
 
 .langtoggle{display:flex;gap:4px;border-left:1px solid var(--line);padding-left:10px}
 .langtoggle button{padding:4px 9px;font-size:12.5px}
@@ -154,6 +161,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
   <nav id="modesFp">
     <button data-fmode="add"><span class="en">P + Q</span><span class="ru">P + Q</span></button>
     <button data-fmode="kg">k·G</button>
+    <button data-fmode="bits"><span class="en">Bits of k</span><span class="ru">Биты k</span></button>
     <button data-fmode="log">ECDLP</button>
     <button data-fmode="endo">φ: β, λ</button>
   </nav>
@@ -240,6 +248,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li><b>The group law is the same over every field.</b> A line meets a cubic in three points (counting O); P + Q = −(P∗Q); the slope λ, x₃ = λ² − x₁ − x₂ and y₃ = λ(x₁ − x₃) − y₁ are the same formulas, with division replaced by multiplication by an inverse mod p. Associativity and the doubling formula carry over unchanged.</li>
           <li><b>Hasse:</b> |#E(F<sub>p</sub>) − (p + 1)| ≤ 2√p. A curve over F<sub>p</sub> has about p points.</li>
           <li><b>Scalar multiplication is cheap:</b> double-and-add needs ≈ 2 log₂ k operations, so k·G for a 256-bit k costs a few hundred additions.</li>
+          <li><b>Where a bit of the key goes.</b> Q = k·G = Σ k<sub>i</sub>·2<sup>i</sup>G: bit i of k decides whether the fixed point 2<sup>i</sup>G enters the sum, and changing that bit moves Q by exactly that point. The map k ↦ k·G is one-to-one on 0…n − 1, so Q holds every bit of k; nothing is lost, it is only expensive to read back. The last bit is the parity of log Q, and an oracle for it recovers all of k by L rounds of “subtract G if odd, then halve” (halving is multiplication by (n + 1)/2, unique when n is odd) — so the last bit is exactly as hard as the whole logarithm. The “Bits of k” mode shows all four steps.</li>
           <li><b>The discrete logarithm:</b> given G and Q = k·G, find k. Baby-step giant-step and Pollard ρ need about √n group operations; for secp256k1 (n ≈ 2²⁵⁶) that is ≈ 2¹²⁸, which is infeasible. No faster general method is known; the Shoup–Nechaev bound says none exists in the generic-group model. That ECDLP is hard for secp256k1 specifically is a conjecture supported by the absence of algorithms, not a theorem.</li>
           <li><b>Which curves are weak:</b> anomalous curves (#E = p) fall to Smart’s p-adic lift in polynomial time; curves with small embedding degree (supersingular ones among them) fall to MOV/Frey–Rück pairing transfer; curves whose group order is smooth fall to Pohlig–Hellman. secp256k1 avoids all three: #E is prime, the embedding degree is huge, and #E ≠ p.</li>
           <li><b>The j = 0 endomorphism.</b> Because a = 0 and p ≡ 1 (mod 3), (x, y) ↦ (βx, y) with β³ = 1 is an endomorphism equal to multiplication by λ, λ³ ≡ 1 (mod n). It gives the GLV speed-up and a factor-√3 speed-up for Pollard ρ (security ≈ 2¹²⁷·⁸).</li>
@@ -249,6 +258,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li>The <b>torus</b> is the plane modulo p with both coordinates wrapped; it is a picture of F<sub>p</sub> × F<sub>p</sub>, not of the curve’s own geometry. A “line” over F<sub>p</sub> is p lattice points; drawing it as a continuous wound line is a convenience and is switched off when the slope is large.</li>
           <li>The <b>logarithm circle</b> and the point colours use log<sub>G</sub>, computed here by brute force. Any picture that shows logarithms is only possible because p is tiny.</li>
           <li>The <b>wires</b> view puts curve points below and their logarithms above. The tangle is the honest picture: there is no local structure to exploit, unlike the smooth ribbon one gets for the same curve over the real numbers, where the logarithm is an elliptic integral.</li>
+          <li>In the <b>Bits of k</b> mode the bit register, the two-colour painting of the points by one bit of their logarithm, and the heat map of “which key bit changes which digit of x” are presentation devices; the colours again rely on the brute-force table. The statistics are over all keys of a toy curve and say nothing quantitative about the full-size curve.</li>
           <li>Animation phases, colours and the layout of the construction steps are presentation choices.</li>
         </ul></div></details>
       <details><summary>How this relates to the real curve</summary><div class="note phys">
@@ -264,6 +274,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li><b>Групповой закон один и тот же над любым полем.</b> Прямая пересекает кубику в трёх точках (с учётом O); P + Q = −(P∗Q); наклон λ, x₃ = λ² − x₁ − x₂ и y₃ = λ(x₁ − x₃) − y₁ — те же формулы, только деление заменено умножением на обратный по модулю p. Ассоциативность и формула удвоения переносятся без изменений.</li>
           <li><b>Хассе:</b> |#E(F<sub>p</sub>) − (p + 1)| ≤ 2√p. Кривая над F<sub>p</sub> имеет порядка p точек.</li>
           <li><b>Умножать дёшево:</b> удвоение–сложение требует ≈ 2 log₂ k операций, поэтому k·G для 256-битного k — несколько сотен сложений.</li>
+          <li><b>Куда уходит бит ключа.</b> Q = k·G = Σ k<sub>i</sub>·2<sup>i</sup>G: бит i решает, входит ли в сумму фиксированная точка 2<sup>i</sup>G, а смена этого бита сдвигает Q ровно на эту точку. Отображение k ↦ k·G взаимно однозначно на 0…n − 1, поэтому в Q есть каждый бит k: ничего не теряется, прочитать обратно лишь дорого. Последний бит — чётность log Q, и оракул чётности восстанавливает весь k за L шагов «вычесть G, если нечётно, затем поделить пополам» (деление пополам — умножение на (n + 1)/2, однозначное при нечётном n), так что последний бит ровно так же труден, как весь логарифм. Режим «Биты k» показывает все четыре шага.</li>
           <li><b>Дискретный логарифм:</b> по G и Q = k·G найти k. Baby-step giant-step и Поллард ρ требуют около √n групповых операций; для secp256k1 (n ≈ 2²⁵⁶) это ≈ 2¹²⁸ — невыполнимо. Более быстрого общего метода не известно; оценка Шупа–Нечаева говорит, что в модели общей группы его и нет. То, что ECDLP трудна именно для secp256k1, — гипотеза, подкреплённая отсутствием алгоритмов, а не теорема.</li>
           <li><b>Какие кривые слабы:</b> аномальные (#E = p) ломаются p-адическим подъёмом Смарта за полиномиальное время; кривые с малой степенью вложения (в том числе суперсингулярные) — переносом через спаривание (MOV / Фрей–Рюк); кривые с гладким порядком группы — методом Полига–Хеллмана. secp256k1 избегает всех трёх: #E простое, степень вложения огромна, #E ≠ p.</li>
           <li><b>Эндоморфизм j = 0.</b> Поскольку a = 0 и p ≡ 1 (mod 3), отображение (x, y) ↦ (βx, y) с β³ = 1 — эндоморфизм, равный умножению на λ, λ³ ≡ 1 (mod n). Он даёт ускорение GLV и ускорение Полларда ρ в √3 раз (стойкость ≈ 2¹²⁷·⁸).</li>
@@ -273,6 +284,7 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
           <li><b>Тор</b> — плоскость по модулю p с зацикленными координатами; это картинка F<sub>p</sub> × F<sub>p</sub>, а не собственной геометрии кривой. «Прямая» над F<sub>p</sub> — p точек решётки; непрерывная намотанная линия — удобство, и при большом наклоне она отключается.</li>
           <li><b>Окружность логарифмов</b> и цвета точек используют log<sub>G</sub>, посчитанный здесь перебором. Любая картинка с логарифмами возможна только потому, что p крошечное.</li>
           <li>Вид <b>«провода»</b> ставит точки кривой внизу, а их логарифмы вверху. Клубок — честная картина: локальной структуры, которую можно использовать, нет, в отличие от гладкой ленты для той же кривой над вещественными числами, где логарифм — эллиптический интеграл.</li>
+          <li>В режиме <b>«Биты k»</b> регистр битов, двуцветная раскраска точек по одному биту их логарифма и тепловая карта «какой бит ключа меняет какой разряд x» — приёмы оформления; цвета снова опираются на таблицу, построенную перебором. Статистика собрана по всем ключам игрушечной кривой и ничего количественного о полноразмерной кривой не говорит.</li>
           <li>Фазы анимации, цвета и компоновка шагов построения — выбор оформления.</li>
         </ul></div></details>
       <details><summary>Как это связано с настоящей кривой</summary><div class="note phys">
@@ -770,8 +782,9 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
         for (const q of this.points) { const o = this.orderOf(q); if (o > best) { best = o; G = q; } if (best === this.N) break; }
       }
       this.G = G; this.n = this.orderOf(G);
+      this.byLog = new Array(this.n); this.byLog[0] = O;
       let acc = G, k = 1;
-      while (!acc.isO) { acc.log = k; acc.theta = k / this.n; acc = this.add(acc, G).S; k++; }
+      while (!acc.isO) { acc.log = k; acc.theta = k / this.n; this.byLog[k] = acc; acc = this.add(acc, G).S; k++; }
       this.cofactor = this.N / this.n;
       this.nprime = isPrime(this.n);
       this.emb = this.embDegree(400);
@@ -813,6 +826,64 @@ body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.l
       const c = mod(P.y - mulmod(lam, P.x, p), p);
       for (let x = 0; x < p; x++) out.push([x, mod(mulmod(lam, x, p) + c, p)]);
       return out;
+    }
+    // ---- битовая структура скаляра / bit structure of the scalar ----
+    // L = число двоичных разрядов ключа: наибольший ключ n − 1
+    bitLen() { return Math.max(1, (this.n - 1).toString(2).length); }
+    // башня удвоений T_i = 2^i·G, i = 0..L−1 (с протоколом каждого удвоения)
+    tower(L) {
+      const out = [{ i: 0, pt: this.G, det: null }];
+      for (let i = 1; i < L; i++) { const prev = out[i - 1].pt; const det = prev.isO ? null : this.add(prev, prev); out.push({ i, pt: det ? det.S : O, det }); }
+      return out;
+    }
+    // единственная «половина» точки (n нечётно): ((n+1)/2)·P
+    half(P) { return P.isO ? O : this.mulPt(P, (this.n + 1) / 2); }
+    // план режима «биты»: башня, сумма по единичным битам (от младшего), сдвиг каждого бита, снятие битов
+    bitPlan(k) {
+      const n = this.n, L = this.bitLen(), G = this.G, bits = [];
+      for (let i = 0; i < L; i++) bits.push((k >> i) & 1);
+      const tower = this.tower(L);
+      const sum = []; let acc = O, m = 0;
+      for (let i = 0; i < L; i++) {
+        const T = tower[i].pt;
+        if (bits[i]) { const det = this.add(acc, T); sum.push({ i, bit: 1, A: acc, T, det, out: det.S, mIn: m, mOut: m + (1 << i) }); acc = det.S; m += 1 << i; }
+        else sum.push({ i, bit: 0, A: acc, T, det: null, out: acc, mIn: m, mOut: m });
+      }
+      const Q = acc;
+      const flips = [];
+      for (let i = L - 1; i >= 0; i--) {
+        const T = tower[i].pt, B = bits[i] ? this.neg(T) : T, det = this.add(Q, B);
+        const raw = bits[i] ? k - (1 << i) : k + (1 << i), k2 = mod(raw, n);
+        flips.push({ i, bit: bits[i], T, B, det, out: det.S, k2, raw, wrapped: raw !== k2 });
+      }
+      const peel = [];
+      if (n % 2 === 1) {
+        let Y = Q;
+        for (let i = 0; i < L; i++) {
+          const l = Y.isO ? 0 : Y.log, b = l & 1;
+          const detSub = b ? this.add(Y, this.neg(G)) : null, Y1 = b ? detSub.S : Y, H = this.half(Y1);
+          peel.push({ i, Y, logY: l, bit: b, detSub, Y1, logY1: Y1.isO ? 0 : Y1.log, H, logH: H.isO ? 0 : H.log });
+          Y = H;
+        }
+      }
+      return { k, L, bits, tower, sum, Q, flips, peel, halfScalar: (n + 1) / 2, nOdd: n % 2 === 1 };
+    }
+    // статистика по всем ключам: как часто смена бита i ключа меняет бит j координаты x точки k·G
+    bitInfluence() {
+      const n = this.n, L = this.bitLen(), B = Math.max(1, (this.p - 1).toString(2).length);
+      const cnt = [], tot = [], ham = [];
+      for (let i = 0; i < L; i++) { cnt.push(new Array(B).fill(0)); tot.push(0); ham.push(0); }
+      for (let k = 1; k < n; k++) {
+        const x1 = this.byLog[k].x;
+        for (let i = 0; i < L; i++) {
+          const k2 = k ^ (1 << i); if (k2 < 1 || k2 >= n) continue;
+          const d = x1 ^ this.byLog[k2].x; tot[i]++;
+          for (let j = 0; j < B; j++) if ((d >> j) & 1) { cnt[i][j]++; ham[i]++; }
+        }
+      }
+      const prob = cnt.map((row, i) => row.map(c => tot[i] ? c / tot[i] : 0));
+      const avgHam = ham.map((h, i) => tot[i] ? h / tot[i] : 0);
+      return { L, B, prob, avgHam, pairs: tot };
     }
   }
 
@@ -1662,16 +1733,18 @@ function drawGroup(canvas, frame, big) {
   const rings = two ? [R0, R0 * 0.66] : [R0];
   const ang = th => Math.PI / 2 - 2 * Math.PI * th;   // θ=0 сверху, по часовой стрелке
   if (!big) { g.fillStyle = 'rgba(7,10,16,0.72)'; g.beginPath(); g.arc(cx, cy, R0 + 8, 0, Math.PI * 2); g.fill(); }
-  // кольца с оттенком
+  // кольца с оттенком (или двуцветные — по биту логарифма в режиме «биты»)
+  const bitRing = frame.fp && frame.ringBit != null && frame.ringN;
   for (let ci = 0; ci < rings.length; ci++) {
-    const r = rings[ci]; const N = 90;
+    const r = rings[ci]; const N = bitRing ? frame.ringN : 90;
     g.lineWidth = big ? 9 : 5;
     for (let i = 0; i < N; i++) {
       const t0 = i / N, t1 = (i + 1) / N;
-      g.strokeStyle = S.colorMode === 'theta' ? A.hsl(A.hueOf((t0 + t1) / 2), 80, ci === 1 ? 68 : 56) : (ci === 1 ? COL.oval : COL.curve);
+      g.strokeStyle = bitRing ? (((i >> frame.ringBit) & 1) ? '#ffd43b' : '#4dabf7') : S.colorMode === 'theta' ? A.hsl(A.hueOf((t0 + t1) / 2), 80, ci === 1 ? 68 : 56) : (ci === 1 ? COL.oval : COL.curve);
       g.beginPath(); g.arc(cx, cy, r, ang(t0), ang(t1), true); g.stroke();
     }
   }
+  if (bitRing && big && frame.ringLabel) { g.font = '11px system-ui'; g.textAlign = 'right'; g.fillStyle = '#c0cbe0'; g.fillText(frame.ringLabel, cx + 8, cy - 8); g.textAlign = 'left'; g.fillStyle = '#4dabf7'; g.fillText('0', cx + 14, cy - 8); g.fillStyle = '#ffd43b'; g.fillText('1', cx + 26, cy - 8); }
   // засечки кручения
   if (big && !frame.fp) for (const n of [2, 3, 4, 6]) for (let k = 0; k < n; k++) {
     const th = k / n, a = ang(th);
@@ -2192,9 +2265,10 @@ function buildHelix(lad, vb, Z, Wd, Hd, info) {
     staticGroup.add(lineObj(top, null, 0.3, cols));
   }
   staticGroup.add(lineObj([at(0, R, 0), at(0, R, Z)], '#e9ecef', 0.4));
-  let sp = makeSprite('O (θ = 0)', '#e9ecef'); sp.position.copy(at(0, R * 1.08, 0)); sizeSprite(sp, 0.045 * Wd); staticGroup.add(sp);
-  sp = makeSprite('высота = множитель m', '#9aa9c0'); sp.position.copy(at(0, R * 1.08, Z * 0.55)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
-  sp = makeSprite('окружность группы: угол = θ', '#9aa9c0'); sp.position.copy(at(0.3, R * 1.12, 0)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
+  const fpT = (S.field === 'fp' && window.FP) ? window.FP.t : null;
+  let sp = makeSprite(fpT ? fpT('helix_O') : 'O (θ = 0)', '#e9ecef'); sp.position.copy(at(0, R * 1.08, 0)); sizeSprite(sp, 0.045 * Wd); staticGroup.add(sp);
+  sp = makeSprite(fpT ? fpT('helix_h') : 'высота = множитель m', '#9aa9c0'); sp.position.copy(at(0, R * 1.08, Z * 0.55)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
+  sp = makeSprite(fpT ? fpT('helix_c') : 'окружность группы: угол = θ', '#9aa9c0'); sp.position.copy(at(0.3, R * 1.12, 0)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
   { const disc = new THREE.Mesh(new THREE.CircleGeometry(R * 1.02, 64), new THREE.MeshBasicMaterial({ color: 0x0f1a2e, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); disc.userData.own = true; disc.position.set(cx, cy, -0.002 * Wd); staticGroup.add(disc); }
   // сама спираль s ↦ (θ = s·θ(G), высота s)
   const N = Math.min(6000, Math.max(240, Math.ceil(kmax * thG * 72)));
@@ -2496,7 +2570,44 @@ root.FP_STRINGS = {
     c3_wires: 'Внизу — точки кривой, вверху — окружность логарифмов, провод соединяет точку с её log<sub>G</sub>. Над ℝ та же картина была бы гладкой лентой (θ вычислим интегралом), здесь — клубок. Распутать клубок без таблицы и есть задача ECDLP.',
     c3_helix: 'Основание — окружность логарифмов, высота — множитель m. Точка m·G стоит под углом m·log G / n; <span style="color:#ffe066">жёлтый</span> прыжок — удвоение, белый — прибавление G. Сама окружность получена перебором, а не формулой.',
     s3_pts: p => 'точки кривой (x, y) над F' + sub(p), s3_circle: 'окружность логарифмов: угол = log/n', s3_O: 'O (log 0)', s3_tor: 'x по большому кругу, y по малому', s3_eq: 'y = p/2',
-    v_torus: 'тор', v_wires: 'провода', v_helix: 'спираль k·log', tag_torus: '3D · тор = плоскость mod p', tag_wires: '3D · точки → логарифмы', tag_helix: '3D · спираль'
+    v_torus: 'тор', v_wires: 'провода', v_helix: 'спираль k·log', tag_torus: '3D · тор = плоскость mod p', tag_wires: '3D · точки → логарифмы', tag_helix: '3D · спираль',
+    // режим «биты»
+    mode_bits: 'F<sub>p</sub>: куда уходит каждый бит ключа k в точке Q = k·G',
+    ph_tower: 'Башня', ph_sum: 'Сумма', ph_flip: 'Сдвиг бита', ph_peel: 'Снятие битов',
+    reg_tower: 'башня Tᵢ = 2ⁱ·G строится без k', reg_sum: m => `накоплено m = ${m}: сумма по уже учтённым битам`, reg_peel: (kn, L) => `известно ${kn} из ${L} бит — младшие первыми`, reg_wrap: ' (k + 2ⁱ ≥ n: свёрнуто по модулю n)',
+    ring_bit: i => `бит ${i} логарифма:`,
+    helix_O: 'O (log 0)', helix_h: 'высота = множитель m', helix_c: 'окружность логарифмов: угол = log/n',
+    bits_tower_phase: (s, tot, j) => `Фаза 1/4 — башня удвоений: шаг ${s} из ${tot}: T${sub(j + 1)} = 2·T${sub(j)}`,
+    bits_tower_cap: (j, lam, logT, n, L) => `<b>Башня удвоений.</b> T₀ = G, T${sub(j + 1)} = 2·T${sub(j)} = 2<sup>${j + 1}</sup>·G — касательная в T${sub(j)}, λ = ${lam}; log T${sub(j + 1)} = 2<sup>${j + 1}</sup> mod ${n} = ${logT}. Башня не зависит от k: это L = ${L} точек, по одной на каждый двоичный разряд ключа (ключи 0…n − 1). На окружности логарифмов угол каждый раз удваивается; на решётке точки башни разбросаны без видимого порядка.`,
+    bits_sum_phase: (i, L, b, mIn, mOut) => `Фаза 2/4 — сумма по битам: бит ${i} из ${L} равен ${b}${b ? ` — прибавляем T${sub(i)}: ${mIn}G + ${1 << i}G = ${mOut}G` : ` — T${sub(i)} пропускаем, остаётся ${mOut}G`}`,
+    bits_sum_cap: (i, b, mIn, mOut, logT, k, L, done, logQ, n) => done
+      ? `<b>Q = ${k}·G собрана.</b> Каждый единичный бит внёс ровно одну точку башни: Q = Σ k<sub>i</sub>·T<sub>i</sub>; log Q = ${logQ} = k ✓. Ни один бит не потерян: отображение k ↦ k·G на 0…n − 1 взаимно однозначно, и в Q записаны все L = ${L} разрядов — но не по отдельности, а как одна точка решётки.`
+      : b ? `<b>Бит ${i} = 1.</b> Прибавляем T${sub(i)} = 2<sup>${i}</sup>·G (секущая через ${mIn === 0 ? 'O' : mIn + 'G'} и T${sub(i)}): ${mIn}G → ${mOut}G. На окружности это поворот на log T${sub(i)} = ${logT}; на решётке — прыжок без видимой связи со старой точкой. Накопленное m = ${mOut} = ${mOut.toString(2)}₂ — ровно уже учтённые младшие биты k.`
+        : `<b>Бит ${i} = 0.</b> T${sub(i)} = 2<sup>${i}</sup>·G в сумму не входит — информация «ноль» хранится как отсутствие этой точки: m остаётся ${mOut}. Следующий бит весит вдвое больше, как и следующая точка башни.`,
+    bits_flip_phase: (i, L, b) => `Фаза 3/4 — сдвиг одного бита: бит ${i} из ${L} (сейчас ${b}) ${b ? `сброшен → Q′ = Q − T${sub(i)}` : `установлен → Q′ = Q + T${sub(i)}`}`,
+    bits_flip_cap: (i, b, k, k2, wrapped, raw, n, L, logT) => {
+      const base = `<b>Если бы бит ${i} был другим:</b> k′ = ${wrapped ? `${raw} ≥ n → ${k2}` : k2}, Q′ = Q ${b ? '−' : '+'} T${sub(i)} — хорда через Q и ${b ? '−' : ''}T${sub(i)}, отражение.${wrapped ? ` (k + 2<sup>${i}</sup> выходит за n − 1 = ${n - 1}: ключи — вычеты по модулю n, а не любые ${L}-битные строки.)` : ''} k и k′ различаются на одну фиксированную точку башни: на окружности это сдвиг на ${logT} ${logT === 1 ? 'позицию — <b>соседняя точка</b>' : 'позиций'}, на решётке Q и Q′ ничем не похожи.`;
+      const col = ` Цвет точки — бит ${i} её логарифма: на окружности ровные полосы по 2<sup>${i}</sup>, на решётке без узора${wrapped ? '.' : '; Q и Q′ всегда разного цвета.'}`;
+      const lsb = i === 0 ? ` <b>Крайний бит:</b> по координатам Q не видно, чётен ли её логарифм, — а это и есть бит 0.` : '';
+      return base + col + lsb;
+    },
+    bits_peel_phase: (d, L, b) => `Фаза 4/4 — снятие битов: разряд ${d} из ${L}${b === null ? ' — читаем чётность log Y' + sub(d) : ` — бит k${sub(d)} = ${b}${b ? ', вычитаем G и делим пополам' : ', делим пополам'}`}`,
+    bits_peel_cap: (d, logY, b, logY1, half, logH, n, done, k, hIsO, yIsO, L) => done
+      ? `<b>Все ${L} бит вернулись: k = ${k}.</b> Удвоение и сложение вперёд, вычитание и деление пополам назад: k ↦ k·G ничего не теряет. Единственное, что понадобилось на каждом шаге и чего нет на решётке, — чётность логарифма. Здесь её дала таблица; для secp256k1 оракул чётности равносилен решению ECDLP: с ним ключ снимается за 256 шагов, а значит, прочитать последний бит не легче, чем найти весь ключ.`
+      : `<b>Снятие бита ${d}.</b> ${yIsO ? `Y${sub(d)} = O: log = 0, все оставшиеся биты — нули.` : `log Y${sub(d)} = ${logY} = ⌊k / 2<sup>${d}</sup>⌋; его чётность — бит k${sub(d)}${b === null ? ' (читаем из таблицы логарифмов)' : ` = ${b}`}.`} ${b ? `Вычитаем G: log ${logY} → ${logY1}, чётное. ` : ''}${yIsO || b === null ? '' : `Делим пополам: Y${sub(d + 1)} = ${half}·(…), потому что 2·${half} ≡ 1 (mod ${n}) — у точки ровно одна половина, когда n нечётно; log ${logY1} → ${logH}${hIsO ? ' (O)' : ''}. Так следующий бит становится крайним и снимается тем же способом.`}`,
+    f_bits_title: 'Куда уходит бит ключа', f_bits_L: 'бит',
+    f_bits_sumnote: 'Четыре фазы — одна и та же арифметика группы. Башня T<sub>i</sub> = 2<sup>i</sup>·G не зависит от k; сумма по единичным битам даёт Q; сдвиг бита i переводит Q в Q ∓ T<sub>i</sub>; снятие битов — обратный ход: чётность логарифма, вычитание G, деление пополам.',
+    f_bits_bytable: 'По разрядам',
+    f_bits_flipnote: 'k′ — ключ с изменённым битом i, Q′ = k′·G; Δx — сколько двоичных разрядов координаты x различаются у Q и Q′. Одного бита ключа хватает, чтобы x изменился примерно наполовину.',
+    f_bits_tablenote: B => `Δx считается по ${B} разрядам x (x < p).`,
+    f_bits_wrapnote: n => `* k + 2<sup>i</sup> ≥ n: ключи — вычеты по модулю n = ${n}; строка с установленным битом сама по себе ключом не является, показана точка (k + 2<sup>i</sup> − n)·G.`,
+    f_bits_peel: 'Снятие битов: вычитание и деление пополам',
+    f_bits_peelnote: 'Бит k<sub>d</sub> — чётность log Y<sub>d</sub>; она взята из таблицы логарифмов, построенной перебором. Деление пополам — умножение на (n + 1)/2: логарифма оно не требует, но работает только при нечётном n.',
+    f_bits_peel_even: n => `n = ${n} чётно: число 2 не обратимо по модулю n, у точки две «половины», и снятие битов делением пополам неоднозначно. Фаза пропущена; выберите G нечётного (простого) порядка.`,
+    f_bits_stat: 'Статистика по всем ключам',
+    heat_cols: 'бит j координаты x(Q)', heat_rows: 'бит i ключа k',
+    heat_note: (L, B, mean, ham, pmin, pmax, p) => `Ячейка (i, j) — доля ключей, у которых смена бита i ключа меняет бит j координаты x точки k·G; по ${pmin === pmax ? pmin : pmin + '–' + pmax} парам (k, k ⊕ 2<sup>i</sup>) на строку. Среднее ${(mean * 100).toFixed(0)} %. Среднее число изменившихся разрядов x по битам ключа (старший → младший): ${ham} из ${B}. Крайний левый разряд x может меняться реже лишь потому, что x < p = ${p}: это свойство записи чисел, а не кривой. Ни один разряд x не «помнит» какой-то один бит k.`,
+    f_bits_note: 'Что здесь доказано, а что показано. Доказано конструкцией: k ↦ k·G взаимно однозначно на 0…n − 1, поэтому Q содержит все биты k; оракул чётности логарифма восстанавливает k за L шагов, поэтому младший бит дискретного логарифма ровно так же труден, как весь логарифм. Показано на игрушечной кривой: как бит ключа рассеивается по координатам точки. Для остальных битов по отдельности есть теоремы о стойкости (Хостад и Неслунд, 2004, для логарифма по простому модулю); здесь они не иллюстрируются.'
   },
   en: {
     mode_add: 'F<sub>p</sub>: addition P + Q', mode_kg: 'F<sub>p</sub>: scalar multiplication Q = k·G',
@@ -2565,7 +2676,44 @@ root.FP_STRINGS = {
     c3_wires: 'Below: the curve points; above: the logarithm circle; each wire joins a point to its log<sub>G</sub>. Over ℝ the same picture would be a smooth ribbon (θ is computable by an integral); here it is a tangle. Untangling it without the table is the ECDLP.',
     c3_helix: 'The base is the logarithm circle, height is the multiplier m. The point m·G sits at angle m·log G / n; a <span style="color:#ffe066">yellow</span> jump is a doubling, a white one adds G. The circle itself was obtained by exhaustion, not by a formula.',
     s3_pts: p => 'curve points (x, y) over F' + sub(p), s3_circle: 'logarithm circle: angle = log/n', s3_O: 'O (log 0)', s3_tor: 'x along the large circle, y along the small', s3_eq: 'y = p/2',
-    v_torus: 'torus', v_wires: 'wires', v_helix: 'helix k·log', tag_torus: '3D · torus = plane mod p', tag_wires: '3D · points → logarithms', tag_helix: '3D · helix'
+    v_torus: 'torus', v_wires: 'wires', v_helix: 'helix k·log', tag_torus: '3D · torus = plane mod p', tag_wires: '3D · points → logarithms', tag_helix: '3D · helix',
+    // bits mode
+    mode_bits: 'F<sub>p</sub>: where each bit of the key k goes in Q = k·G',
+    ph_tower: 'Tower', ph_sum: 'Sum', ph_flip: 'Flip a bit', ph_peel: 'Peel the bits',
+    reg_tower: 'the tower Tᵢ = 2ⁱ·G is built without k', reg_sum: m => `accumulated m = ${m}: the sum over the bits used so far`, reg_peel: (kn, L) => `${kn} of ${L} bits known — least significant first`, reg_wrap: ' (k + 2ⁱ ≥ n: reduced mod n)',
+    ring_bit: i => `bit ${i} of log:`,
+    helix_O: 'O (log 0)', helix_h: 'height = multiplier m', helix_c: 'logarithm circle: angle = log/n',
+    bits_tower_phase: (s, tot, j) => `Phase 1/4 — doubling tower: step ${s} of ${tot}: T${sub(j + 1)} = 2·T${sub(j)}`,
+    bits_tower_cap: (j, lam, logT, n, L) => `<b>The doubling tower.</b> T₀ = G, T${sub(j + 1)} = 2·T${sub(j)} = 2<sup>${j + 1}</sup>·G — the tangent at T${sub(j)}, λ = ${lam}; log T${sub(j + 1)} = 2<sup>${j + 1}</sup> mod ${n} = ${logT}. The tower does not depend on k: it is L = ${L} points, one per binary digit of the key (keys are 0…n − 1). On the logarithm circle the angle doubles each time; on the lattice the tower points are scattered with no visible order.`,
+    bits_sum_phase: (i, L, b, mIn, mOut) => `Phase 2/4 — sum over the bits: bit ${i} of ${L} is ${b}${b ? ` — add T${sub(i)}: ${mIn}G + ${1 << i}G = ${mOut}G` : ` — skip T${sub(i)}, still ${mOut}G`}`,
+    bits_sum_cap: (i, b, mIn, mOut, logT, k, L, done, logQ, n) => done
+      ? `<b>Q = ${k}·G is assembled.</b> Every 1-bit contributed exactly one tower point: Q = Σ k<sub>i</sub>·T<sub>i</sub>; log Q = ${logQ} = k ✓. No bit is lost: k ↦ k·G is one-to-one on 0…n − 1, so all L = ${L} digits are stored in Q — not separately, but as a single lattice point.`
+      : b ? `<b>Bit ${i} = 1.</b> Add T${sub(i)} = 2<sup>${i}</sup>·G (the secant through ${mIn === 0 ? 'O' : mIn + 'G'} and T${sub(i)}): ${mIn}G → ${mOut}G. On the circle this is a rotation by log T${sub(i)} = ${logT}; on the lattice, a jump with no visible relation to the previous point. The running value m = ${mOut} = ${mOut.toString(2)}₂ is exactly the low bits of k used so far.`
+        : `<b>Bit ${i} = 0.</b> T${sub(i)} = 2<sup>${i}</sup>·G is left out — the information “zero” is stored as the absence of this point: m stays ${mOut}. The next bit weighs twice as much, and so does the next tower point.`,
+    bits_flip_phase: (i, L, b) => `Phase 3/4 — flip one bit: bit ${i} of ${L} (now ${b}) ${b ? `cleared → Q′ = Q − T${sub(i)}` : `set → Q′ = Q + T${sub(i)}`}`,
+    bits_flip_cap: (i, b, k, k2, wrapped, raw, n, L, logT) => {
+      const base = `<b>If bit ${i} were different:</b> k′ = ${wrapped ? `${raw} ≥ n → ${k2}` : k2}, Q′ = Q ${b ? '−' : '+'} T${sub(i)} — the chord through Q and ${b ? '−' : ''}T${sub(i)}, then the reflection.${wrapped ? ` (k + 2<sup>${i}</sup> exceeds n − 1 = ${n - 1}: keys are residues mod n, not arbitrary ${L}-bit strings.)` : ''} k and k′ differ by one fixed tower point: on the circle a shift by ${logT} ${logT === 1 ? 'position — <b>the neighbouring point</b>' : 'positions'}, on the lattice Q and Q′ look nothing alike.`;
+      const col = ` Point colour = bit ${i} of its logarithm: clean bands of 2<sup>${i}</sup> on the circle, no pattern on the lattice${wrapped ? '.' : '; Q and Q′ always differ in colour.'}`;
+      const lsb = i === 0 ? ` <b>The last bit:</b> the coordinates of Q do not show whether its logarithm is even — and that is exactly bit 0.` : '';
+      return base + col + lsb;
+    },
+    bits_peel_phase: (d, L, b) => `Phase 4/4 — peel the bits: digit ${d} of ${L}${b === null ? ' — read the parity of log Y' + sub(d) : ` — bit k${sub(d)} = ${b}${b ? ', subtract G and halve' : ', halve'}`}`,
+    bits_peel_cap: (d, logY, b, logY1, half, logH, n, done, k, hIsO, yIsO, L) => done
+      ? `<b>All ${L} bits are back: k = ${k}.</b> Double-and-add forward, subtract-and-halve backward: k ↦ k·G loses nothing. The one thing every step needed, and the lattice does not show, is the parity of the logarithm. Here the table supplied it; for secp256k1 a parity oracle is equivalent to solving the ECDLP: with it the key is peeled in 256 steps, so reading the last bit is no easier than finding the whole key.`
+      : `<b>Peeling bit ${d}.</b> ${yIsO ? `Y${sub(d)} = O: log = 0, all remaining bits are zero.` : `log Y${sub(d)} = ${logY} = ⌊k / 2<sup>${d}</sup>⌋; its parity is bit k${sub(d)}${b === null ? ' (read from the logarithm table)' : ` = ${b}`}.`} ${b ? `Subtract G: log ${logY} → ${logY1}, even. ` : ''}${yIsO || b === null ? '' : `Halve: Y${sub(d + 1)} = ${half}·(…), because 2·${half} ≡ 1 (mod ${n}) — a point has exactly one half when n is odd; log ${logY1} → ${logH}${hIsO ? ' (O)' : ''}. The next bit is now the last one, and comes off the same way.`}`,
+    f_bits_title: 'Where a bit of the key goes', f_bits_L: 'bits',
+    f_bits_sumnote: 'The four phases are the same group arithmetic. The tower T<sub>i</sub> = 2<sup>i</sup>·G does not depend on k; the sum over the 1-bits gives Q; flipping bit i moves Q to Q ∓ T<sub>i</sub>; peeling runs backwards: parity of the logarithm, subtract G, halve.',
+    f_bits_bytable: 'Digit by digit',
+    f_bits_flipnote: 'k′ is the key with bit i changed, Q′ = k′·G; Δx counts the binary digits of the x-coordinate that differ between Q and Q′. One bit of the key is enough to change about half of x.',
+    f_bits_tablenote: B => `Δx is counted over the ${B} digits of x (x < p).`,
+    f_bits_wrapnote: n => `* k + 2<sup>i</sup> ≥ n: keys are residues mod n = ${n}; the string with that bit set is not itself a key, so the point (k + 2<sup>i</sup> − n)·G is shown.`,
+    f_bits_peel: 'Peeling the bits: subtract and halve',
+    f_bits_peelnote: 'Bit k<sub>d</sub> is the parity of log Y<sub>d</sub>, taken from the logarithm table built by exhaustion. Halving is multiplication by (n + 1)/2: it needs no logarithm, but works only for odd n.',
+    f_bits_peel_even: n => `n = ${n} is even: 2 is not invertible mod n, a point has two “halves”, and peeling by halving is ambiguous. The phase is skipped; choose a G of odd (prime) order.`,
+    f_bits_stat: 'Statistics over all keys',
+    heat_cols: 'bit j of x(Q)', heat_rows: 'bit i of the key k',
+    heat_note: (L, B, mean, ham, pmin, pmax, p) => `Cell (i, j): the fraction of keys for which changing bit i of the key changes bit j of the x-coordinate of k·G; ${pmin === pmax ? pmin : pmin + '–' + pmax} pairs (k, k ⊕ 2<sup>i</sup>) per row. Mean ${(mean * 100).toFixed(0)} %. Average number of changed digits of x per key bit (most → least significant): ${ham} of ${B}. The leftmost digit of x may change less often only because x < p = ${p}: a property of the number representation, not of the curve. No digit of x “remembers” any single bit of k.`,
+    f_bits_note: 'What is proved here and what is shown. Proved, by construction: k ↦ k·G is one-to-one on 0…n − 1, so Q contains every bit of k; and a parity oracle for the logarithm recovers k in L steps, so the least significant bit of the discrete logarithm is exactly as hard as the whole logarithm. Shown on a toy curve: how a key bit is spread over the coordinates of the point. For the other bits individually there are hardness theorems (Håstad and Näslund, 2004, for the logarithm modulo a prime); they are not illustrated here.'
   }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2592,9 +2740,9 @@ function sub(n) { return String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇
 
 const PRESETS = { like: [43, 67, 79, 97, 163, 211, 349, 433, 577], anom: [61, 127, 397, 547], ss: [59, 101, 113, 227] };
 const F = S.fp = { p: 97, a: 0, b: 7, curve: null, mode: 'add', P: null, Q: null, k: 23, gsel: null,
-  view: { zoom: 1, px: 0, py: 0 }, planCache: null, bsgsCache: null };
-const UNIT = { add: 2.2, kg: 2.6, log: 1.1, endo: 2.6 };
-const CB = { baby: '#ffa94d', giant: '#3bc9db', endo: '#f783ac' };
+  view: { zoom: 1, px: 0, py: 0 }, planCache: null, bsgsCache: null, bitsCache: null, inflCache: null, bitColor: null };
+const UNIT = { add: 2.2, kg: 2.6, log: 1.1, endo: 2.6, bits: 2.4 };
+const CB = { baby: '#ffa94d', giant: '#3bc9db', endo: '#f783ac', tower: '#a9e34b', alt: '#da77f2', peel: '#63e6be', bit0: '#4dabf7', bit1: '#ffd43b' };
 const LAM_TUBE = 12;
 
 // ---------- curve & points ---------------------------------------------------
@@ -2602,7 +2750,7 @@ function setCurve(p, a, b, keep) {
   F.p = p; F.a = a; F.b = b;
   F.curve = new FpCurve(p, a, b, F.gsel ? F.gsel.x : null, F.gsel ? F.gsel.y : null);
   if (F.gsel) { const g = F.curve.pt(F.gsel.x, F.gsel.y); if (g) F.curve.setG(g.x, g.y); else F.gsel = null; }
-  F.planCache = null; F.bsgsCache = null;
+  F.planCache = null; F.bsgsCache = null; F.bitsCache = null; F.inflCache = null;
   const C = F.curve;
   if (!C.G) { F.P = F.Q = null; return; }
   const keepPt = q => (keep && q) ? C.pt(q.x, q.y) : null;
@@ -2633,11 +2781,31 @@ function getBsgs() {
   const Q = C.mulPt(C.G, F.k), r = C.bsgs(Q); r.Q = Q; r.k = F.k;
   F.bsgsCache = { key, r }; return r;
 }
+function curveKey() { const C = F.curve; return [C.p, C.a, C.b, C.G.x, C.G.y].join('|'); }
+function getBits() {
+  const key = curveKey() + '|' + F.k;
+  if (F.bitsCache && F.bitsCache.key === key) return F.bitsCache.plan;
+  const plan = F.curve.bitPlan(F.k); F.bitsCache = { key, plan }; return plan;
+}
+function getInfl() {
+  const key = curveKey();
+  if (F.inflCache && F.inflCache.key === key) return F.inflCache.st;
+  const st = F.curve.bitInfluence(); F.inflCache = { key, st }; return st;
+}
+// фазы режима «биты»: башня (L−1 удвоений), сумма (L битов), сдвиг бита (L), снятие битов (L, если n нечётно)
+function bitsPhases(pl) {
+  const L = pl.L, list = [];
+  let s = 0;
+  const push = (id, len) => { if (len > 0) { list.push({ id, start: s, len }); s += len; } };
+  push('tower', L - 1); push('sum', L); push('flip', L); push('peel', pl.nOdd ? L : 0);
+  return { list, total: Math.max(1, s), L };
+}
 function modeInfo() {
   const m = F.mode, title = t('mode_' + m); let T = 3;
   if (!F.curve || !F.curve.G) return { T: 1, unitSec: 2, title };
   if (m === 'kg') T = Math.max(1, getPlan().ops.length);
   else if (m === 'log') { const r = getBsgs(); T = r.m + (r.found ? r.found.i + 1 : r.giant.length) + 1; }
+  else if (m === 'bits') T = bitsPhases(getBits()).total;
   return { T, unitSec: UNIT[m], title };
 }
 
@@ -2757,20 +2925,125 @@ function frameEndo(tt) {
   if (ph >= 2 || (ph === 1 && f > 0.6)) pushG(fr, gm('E2', P2, CB.endo, t('endo_g2')));
   return fr;
 }
+// режим «биты»: куда уходит каждый бит ключа k в точке Q = k·G
+function frameBits(tt) {
+  const C = F.curve, pl = getBits(), G = C.G, n = C.n, L = pl.L, k = pl.k, fr = newFrame(tt);
+  const PH = bitsPhases(pl), T = PH.total;
+  tt = clamp(tt, 0, T);
+  let P = PH.list[PH.list.length - 1];
+  for (const x of PH.list) if (tt < x.start + x.len) { P = x; break; }
+  const local = clamp(tt - P.start, 0, P.len), step = Math.min(P.len - 1, Math.floor(local)), f = clamp(local - step, 0, 1);
+  fr.plan = pl; fr.phaseId = P.id; fr.step = step; fr.f = f; fr.P = G; fr.phases = PH;
+  const reg = { L, bits: pl.bits, k, mode: P.id, cur: null, lit: L, alt: null, altBits: null, wrapped: false, known: L, m: null };
+  fr.register = reg;
+  const Tl = i => 'T' + sub(i), tw = pl.tower;
+  const bitsOf = v => { const a = []; for (let i = 0; i < L; i++) a.push((v >> i) & 1); return a; };
+  // хорда через A и B → пересечение → отражение → результат (ff — прогресс шага 0..1)
+  const construct = (Apt, det, outLabel, outColor, lineColor, hueOut, ff) => {
+    const lineProg = ease(ff / 0.4), interA = ease((ff - 0.35) / 0.2), reflP = ease((ff - 0.55) / 0.4);
+    if (Apt.isO) { if (ff > 0.3) fr.results.push({ id: 'S', pt: det.S, label: outLabel, color: outColor, alpha: ease((ff - 0.3) / 0.4), hue: hueOut }); return ff > 0.3 ? ease((ff - 0.3) / 0.4) : 0; }
+    fr.lines.push({ id: 'L', P: Apt, lam: det.lambda, vertical: det.vertical, progress: lineProg, color: lineColor, kind: det.kind, alpha: 1 });
+    if (det.vertical) { if (ff > 0.35) fr.results.push({ id: 'S', pt: O, label: outLabel + t('eqO'), color: outColor, alpha: interA, isO: true, x: Apt.x }); return 0; }
+    if (ff > 0.35) fr.inters.push({ id: 'X', pt: det.R, label: '−' + outLabel, color: COL.X, alpha: interA });
+    if (ff > 0.55) { fr.refl.push({ id: 'F', from: det.R, to: det.S, progress: reflP, color: outColor, alpha: 1 }); fr.results.push({ id: 'S', pt: det.S, label: outLabel, color: outColor, alpha: ff >= 0.999 ? 1 : 0.3 + 0.7 * reflP, hue: hueOut }); }
+    return ff > 0.55 ? reflP : 0;
+  };
+  const towerMarks = (upto, hl, alpha) => { for (let i = 1; i <= upto && i < L; i++) { const q = tw[i].pt; if (q.isO) continue; fr.results.push({ id: 'T' + i, pt: q, label: Tl(i), color: CB.tower, alpha: i === hl ? 1 : alpha, small: i !== hl }); } };
+  fr.base.push({ id: 'G', pt: G, color: COL.P, label: 'G = T₀', drag: true });
+  pushG(fr, gm('G', G, COL.P, 'G'));
+  let bitColor = null;
+  if (P.id === 'tower') {
+    const j = step, A0 = tw[j].pt, det = tw[j + 1].det;
+    reg.cur = j + 1; reg.lit = 0;
+    towerMarks(j, -1, 0.85);
+    for (let i = 1; i <= j; i++) pushG(fr, gm('T' + i, tw[i].pt, CB.tower, Tl(i)));
+    if (det) {
+      const doneP = construct(A0, det, Tl(j + 1) + ' = ' + (1 << (j + 1)) + 'G', CB.tower, '#ffe066', false, f);
+      if (doneP > 0 && !det.S.isO) pushG(fr, gm('T' + (j + 1), det.S, CB.tower, Tl(j + 1), doneP));
+      if (Number.isFinite(A0.theta)) fr.arcs.push({ from: A0.theta, to: 2 * A0.theta, color: '#ffe066', r: 1 });
+    }
+    fr.phase = t('bits_tower_phase', j + 1, L - 1, j);
+    fr.caption = t('bits_tower_cap', j, det ? det.lambda : '—', (1 << (j + 1)) % n, n, L);
+  } else if (P.id === 'sum') {
+    const i = step, s = pl.sum[i];
+    reg.cur = i; reg.lit = i + 1; reg.m = s.mOut;
+    towerMarks(L - 1, i, 0.4);
+    for (let j = 1; j < L; j++) pushG(fr, gm('T' + j, tw[j].pt, CB.tower, Tl(j), j === i ? 1 : 0.3));
+    if (!s.A.isO) { fr.results.push({ id: 'A', pt: s.A, label: s.mIn + 'G', color: COL.S, alpha: 1, hue: true }); pushG(fr, gm('A', s.A, COL.S, s.mIn + 'G')); }
+    let doneP = 0;
+    if (s.bit) {
+      doneP = construct(s.A, s.det, s.mOut + 'G' + (s.A.isO ? ' = ' + Tl(i) : ''), COL.S, COL.line, true, f);
+      if (doneP > 0 && !s.out.isO) pushG(fr, gm('S', s.out, COL.S, s.mOut + 'G', doneP));
+      if (!s.A.isO && Number.isFinite(s.A.theta) && Number.isFinite(s.T.theta)) fr.arcs.push({ from: s.A.theta, to: s.A.theta + s.T.theta, color: CB.tower, r: 1 });
+    } else if (!s.T.isO) fr.marks.push({ pt: s.T, color: '#adb5bd', label: '×0', shape: 'skip', alpha: 1 });
+    const finished = i === L - 1 && f > 0.95;
+    fr.phase = t('bits_sum_phase', i, L, s.bit, s.mIn, s.mOut);
+    fr.caption = t('bits_sum_cap', i, s.bit, s.mIn, s.mOut, (1 << i) % n, k, L, finished, lg(pl.Q), n);
+  } else if (P.id === 'flip') {
+    const c = step, fl = pl.flips[c], i = fl.i, Q = pl.Q;
+    reg.cur = i; reg.alt = fl.k2; reg.altBits = bitsOf(fl.k2); reg.wrapped = fl.wrapped;
+    bitColor = i; fr.ringBit = i; fr.ringN = n; fr.ringLabel = t('ring_bit', i);
+    fr.results.push({ id: 'Q', pt: Q, label: 'Q = ' + k + 'G', color: COL.Q, alpha: 1 });
+    pushG(fr, gm('Q', Q, COL.Q, 'Q'));
+    for (let c2 = 0; c2 < c; c2++) { const f2 = pl.flips[c2]; if (f2.out.isO) continue; fr.marks.push({ pt: f2.out, color: CB.alt, label: f2.k2 + 'G', shape: 'ring', alpha: 0.55 }); pushG(fr, gm('F' + c2, f2.out, CB.alt, f2.k2 + 'G', 0.45)); }
+    if (!fl.T.isO) {
+      fr.results.push({ id: 'T', pt: fl.T, label: Tl(i), color: CB.tower, alpha: 1, small: true });
+      if (fl.bit && !fl.B.isO) fr.results.push({ id: 'B', pt: fl.B, label: '−' + Tl(i), color: CB.tower, alpha: 0.9, small: true, hollow: true });
+      pushG(fr, gm('T', fl.T, CB.tower, Tl(i), 0.8));
+    }
+    const doneP = construct(Q, fl.det, fl.k2 + 'G', CB.alt, COL.line, false, f);
+    if (doneP > 0 && !fl.out.isO) pushG(fr, gm('F' + c, fl.out, CB.alt, fl.k2 + 'G', doneP));
+    if (Number.isFinite(Q.theta)) fr.arcs.push({ from: Q.theta, to: Q.theta + (fl.bit ? -1 : 1) * ((1 << i) % n) / n, color: CB.alt, r: 1 });
+    fr.phase = t('bits_flip_phase', i, L, fl.bit);
+    fr.caption = t('bits_flip_cap', i, fl.bit, k, fl.k2, fl.wrapped, fl.raw, n, L, (1 << i) % n);
+  } else {
+    const d = step, pe = pl.peel[d], Y = pe.Y, read = f > 0.15;
+    reg.cur = d; reg.known = d + (read ? 1 : 0);
+    const colY = d === 0 ? COL.Q : CB.peel;
+    for (let j = 0; j < d; j++) { const Yj = pl.peel[j].Y; if (Yj.isO) continue; fr.marks.push({ pt: Yj, color: j === 0 ? COL.Q : CB.peel, label: j === 0 ? 'Q' : 'Y' + sub(j), shape: 'ring', alpha: 0.45 }); pushG(fr, gm('Yp' + j, Yj, j === 0 ? COL.Q : CB.peel, j === 0 ? 'Q' : 'Y' + sub(j), 0.4)); }
+    if (!Y.isO) { fr.results.push({ id: 'Y', pt: Y, label: 'Y' + sub(d) + (d === 0 ? ' = Q' : ''), color: colY, alpha: 1 }); pushG(fr, gm('Y', Y, colY, 'Y' + sub(d))); }
+    let fromPt = Y;
+    if (pe.bit) {
+      const negG = C.neg(G);
+      if (!negG.isO) fr.results.push({ id: 'NG', pt: negG, label: '−G', color: COL.P, alpha: 0.85, small: true, hollow: true });
+      const ff = clamp(f / 0.55, 0, 1);
+      const doneP = Y.isO ? 1 : construct(Y, pe.detSub, 'Y' + sub(d) + ' − G', CB.peel, COL.line, false, ff);
+      if (doneP > 0 && !pe.Y1.isO) pushG(fr, gm('Y1', pe.Y1, CB.peel, 'Y' + sub(d) + '−G', doneP));
+      if (!Y.isO && Number.isFinite(Y.theta)) fr.arcs.push({ from: Y.theta, to: Y.theta - G.theta, color: COL.P, r: 0 });
+      fromPt = pe.Y1;
+    }
+    const hf = pe.bit ? ease((f - 0.6) / 0.4) : ease((f - 0.2) / 0.6);
+    if (hf > 0 && !fromPt.isO && !pe.H.isO) {
+      fr.arrows.push({ from: fromPt, to: pe.H, color: CB.peel, alpha: 0.9, progress: hf });
+      fr.results.push({ id: 'H', pt: pe.H, label: 'Y' + sub(d + 1) + ' = ' + pl.halfScalar + '·(' + (pe.bit ? 'Y' + sub(d) + '−G' : 'Y' + sub(d)) + ')', color: CB.peel, alpha: hf });
+      pushG(fr, gm('H', pe.H, CB.peel, 'Y' + sub(d + 1), hf));
+      if (Number.isFinite(fromPt.theta)) fr.arcs.push({ from: fromPt.theta, to: pe.H.theta, color: CB.peel, r: 1, faint: hf < 1 });
+    }
+    const finished = d === L - 1 && f > 0.95;
+    fr.phase = t('bits_peel_phase', d, L, read ? pe.bit : null);
+    fr.caption = t('bits_peel_cap', d, pe.logY, read ? pe.bit : null, pe.logY1, pl.halfScalar, pe.logH, n, finished, k, pe.H.isO, Y.isO, L);
+  }
+  if (bitColor !== F.bitColor) { F.bitColor = bitColor; S.staticDirty = true; }
+  return fr;
+}
 function computeFrame(tt) {
   const C = F.curve;
+  if (F.mode !== 'bits' && F.bitColor !== null) { F.bitColor = null; S.staticDirty = true; }
   if (!C || C.singular) return frameEmpty(tt, t('singular', F.p));
   if (!C.G) return frameEmpty(tt, t('nopoints'));
-  switch (F.mode) { case 'add': return frameAdd(tt); case 'kg': return frameKg(tt); case 'log': return frameLog(tt); case 'endo': return frameEndo(tt); }
+  switch (F.mode) { case 'add': return frameAdd(tt); case 'kg': return frameKg(tt); case 'log': return frameLog(tt); case 'endo': return frameEndo(tt); case 'bits': return frameBits(tt); }
 }
 
 // ---------- 2D ---------------------------------------------------------------
 const c2d = $('c2d');
-let W = 300, H = 300, ox = 0, oy = 0, cell = 1;
+let W = 300, H = 300, ox = 0, oy = 0, cell = 1, regH = 0;
 function geom() {
   W = c2d.clientWidth; H = c2d.clientHeight;
-  const p = F.p, capH = Math.min(120, H * 0.22), Lw = Math.max(80, Math.min(W - 60, H - capH - 40)) * F.view.zoom;
-  cell = Lw / p; ox = (W - Lw) / 2 + F.view.px; oy = (H - capH + 30 + Lw) / 2 + F.view.py;
+  regH = F.mode === 'bits' ? (H < 460 ? 96 : 122) : 0;
+  const capEl = $('caption2d'), capMeasured = capEl ? capEl.offsetHeight + 16 : 0;
+  const p = F.p, capH = Math.min(Math.max(Math.min(120, H * 0.22), capMeasured), H * 0.45), top = regH + 30, bottom = H - capH;
+  const Lw = Math.max(80, Math.min(W - 60, bottom - top - 10)) * F.view.zoom;
+  cell = Lw / p; ox = (W - Lw) / 2 + F.view.px; oy = (top + bottom + Lw) / 2 + F.view.py;
 }
 const l2s = (x, y) => [ox + (x + 0.5) * cell, oy - (y + 0.5) * cell];
 const s2l = (sx, sy) => [(sx - ox) / cell - 0.5, (oy - sy) / cell - 0.5];
@@ -2784,6 +3057,7 @@ function disc(g, x, y, r, color, alpha, hollow) {
 }
 function ptColor(q) {
   if (q.isO) return COL.S;
+  if (F.bitColor !== null) return q.log >= 0 ? (((q.log >> F.bitColor) & 1) ? CB.bit1 : CB.bit0) : '#55637a';
   if (S.colorMode === 'theta' && Number.isFinite(q.theta)) return A.hsl(A.hueOf(q.theta), 85, 58);
   if (S.colorMode === 'theta') return '#55637a';
   return COL.curve;
@@ -2841,6 +3115,58 @@ function drawArrow(g, a, b, color, alpha, progress, dashed) {
   if (Lg > 8) { g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 9 * Math.cos(ang - 0.4), by - 9 * Math.sin(ang - 0.4)); g.lineTo(bx - 9 * Math.cos(ang + 0.4), by - 9 * Math.sin(ang + 0.4)); g.closePath(); g.fill(); }
   g.restore();
 }
+// регистр битов ключа (полоса над решёткой в режиме «биты»)
+function drawRegister(g, fr) {
+  const reg = fr.register; if (!reg) return;
+  const L = reg.L, pad = 10, gap = 3, small = regH < 100, two = reg.mode === 'flip';
+  const maxW = W - 2 * pad - (small ? 96 : 124);   // справа остаётся место для мини-окружности
+  const bw = Math.max(15, Math.min(34, (maxW - gap * (L - 1)) / L)), bh = small ? 18 : 22;
+  const yW = small ? 22 : 28, yB = yW + 8, yT = small ? 0 : yB + bh + 11, yB2 = small ? yB + bh + 6 : yT + 8, yTxt = yB2 + bh + (small ? 12 : 13);
+  const font = (sz, b) => `${b ? 'bold ' : ''}${sz}px system-ui, sans-serif`;
+  g.save();
+  g.fillStyle = 'rgba(7,10,16,0.55)'; g.fillRect(0, 0, W, regH + 4);
+  const boxX = i => pad + (L - 1 - i) * (bw + gap);
+  const cur = reg.cur;
+  for (let i = L - 1; i >= 0; i--) {
+    const bx = boxX(i), isCur = i === cur;
+    const lit = reg.mode === 'tower' ? false : reg.mode === 'sum' ? i < reg.lit : reg.mode === 'peel' ? i < reg.known : true;
+    g.font = font(9.5); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = isCur ? '#fff' : '#8b9bb4';
+    g.fillText(i < 10 ? '2' + '⁰¹²³⁴⁵⁶⁷⁸⁹'[i] : '2^' + i, bx + bw / 2, yW);
+    const val = reg.mode === 'peel' ? (i < reg.known ? String(reg.bits[i]) : '?') : String(reg.bits[i]);
+    const isOne = val === '1';
+    g.fillStyle = isCur ? (reg.mode === 'tower' ? 'rgba(169,227,75,0.25)' : 'rgba(43,74,124,0.95)') : lit ? (isOne ? 'rgba(255,212,59,0.18)' : 'rgba(77,171,247,0.14)') : 'rgba(255,255,255,0.04)';
+    g.fillRect(bx, yB, bw, bh);
+    g.strokeStyle = isCur ? '#fff' : lit ? (isOne ? CB.bit1 : CB.bit0) : '#3a4a63'; g.lineWidth = isCur ? 1.6 : 1; g.strokeRect(bx + 0.5, yB + 0.5, bw - 1, bh - 1);
+    g.font = font(bh - 7, true); g.textBaseline = 'middle'; g.fillStyle = val === '?' ? '#8b9bb4' : lit || isCur ? '#fff' : '#55637a';
+    g.fillText(val, bx + bw / 2, yB + bh / 2 + 1);
+    if (!small) {
+      g.font = font(9.5); g.textBaseline = 'alphabetic';
+      g.fillStyle = reg.mode === 'tower' ? (i <= cur ? (i === cur ? '#fff' : CB.tower) : '#3a4a63') : (isCur ? CB.tower : '#5b6b84');
+      g.fillText('T' + sub(i), bx + bw / 2, yT);
+    }
+    if (two && reg.altBits) {
+      const v2 = String(reg.altBits[i]), diff = v2 !== val;
+      g.fillStyle = diff ? 'rgba(218,119,242,0.3)' : 'rgba(255,255,255,0.04)'; g.fillRect(bx, yB2, bw, bh);
+      g.strokeStyle = diff ? CB.alt : '#3a4a63'; g.lineWidth = diff ? 1.6 : 1; g.strokeRect(bx + 0.5, yB2 + 0.5, bw - 1, bh - 1);
+      g.font = font(bh - 7, true); g.textBaseline = 'middle'; g.fillStyle = diff ? '#fff' : '#8b9bb4'; g.fillText(v2, bx + bw / 2, yB2 + bh / 2 + 1);
+      g.textBaseline = 'alphabetic';
+    }
+  }
+  // подписи: слева от второго ряда (k′) и строкой под регистром
+  const rx = boxX(0) + bw + 8;
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  if (two) { g.font = font(11.5, true); g.fillStyle = '#e9ecef'; g.fillText('k', rx, yB + bh / 2); g.fillStyle = CB.alt; g.fillText('k′', rx, yB2 + bh / 2); }
+  g.textBaseline = 'alphabetic'; g.font = font(small ? 11 : 12, true); g.fillStyle = '#e9ecef';
+  let line;
+  if (reg.mode === 'peel') line = `k = ${'?'.repeat(L - reg.known)}${reg.bits.slice(0, reg.known).reverse().join('')}₂`;
+  else line = `k = ${reg.k} = ${reg.bits.slice().reverse().join('')}₂`;
+  g.fillText(line, pad, yTxt);
+  const lw = g.measureText(line).width;
+  g.font = font(small ? 10 : 10.5);
+  if (two && reg.alt !== null) { g.fillStyle = CB.alt; g.fillText(`k′ = ${reg.alt} = ${reg.altBits.slice().reverse().join('')}₂${reg.wrapped ? t('reg_wrap') : ''}`, pad + lw + 12, yTxt); }
+  else { g.fillStyle = '#8b9bb4'; const hint = reg.mode === 'sum' && reg.m !== null ? t('reg_sum', reg.m) : reg.mode === 'tower' ? t('reg_tower') : reg.mode === 'peel' ? t('reg_peel', reg.known, L) : ''; if (hint) g.fillText('· ' + hint, pad + lw + 8, yTxt); }
+  g.restore();
+}
 function render2d(frame) {
   const g = c2d.getContext('2d'); geom();
   if (!W || !H) return;
@@ -2870,6 +3196,7 @@ function render2d(frame) {
     g.save(); g.globalAlpha = mk.alpha;
     if (mk.shape === 'square') { g.fillStyle = mk.color; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.rect(sx - 5, sy - 5, 10, 10); g.fill(); g.stroke(); }
     else if (mk.shape === 'ring') { g.strokeStyle = mk.color; g.lineWidth = 2.5; g.beginPath(); g.arc(sx, sy, 8, 0, Math.PI * 2); g.stroke(); }
+    else if (mk.shape === 'skip') { g.strokeStyle = mk.color; g.lineWidth = 2; g.beginPath(); g.moveTo(sx - 7, sy - 7); g.lineTo(sx + 7, sy + 7); g.moveTo(sx + 7, sy - 7); g.lineTo(sx - 7, sy + 7); g.stroke(); }
     else halo(g, sx, sy, 14, '#fff');
     if (mk.label && (mk.alpha > 0.5 || mk.shape === 'hit')) textHalo(g, mk.label, sx + 10, sy - 11, mk.color, '11.5px system-ui');
     g.restore();
@@ -2877,11 +3204,12 @@ function render2d(frame) {
   for (const x of frame.inters) { const [sx, sy] = l2s(x.pt.x, x.pt.y); if (S.hl === 'X') halo(g, sx, sy, 14, x.color); disc(g, sx, sy, 6, x.color, x.alpha, true); textHalo(g, x.label, sx + 10, sy - 12, x.color, 'italic 13px serif'); }
   for (const rs of frame.results) {
     if (rs.isO) { const [sx] = l2s(rs.x, 0); g.save(); g.globalAlpha = rs.alpha; g.strokeStyle = COL.S; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(sx, y0s); g.lineTo(sx, y1s); g.stroke(); g.restore(); textHalo(g, rs.label + t('atInf'), sx + 8, y1s + 14, COL.S, '12px system-ui'); continue; }
-    const [sx, sy] = l2s(rs.pt.x, rs.pt.y), col = rs.hue && S.colorMode === 'theta' ? ptColor(rs.pt) : rs.color;
-    if (S.hl === 'S' && rs.id === 'S') halo(g, sx, sy, 15, col);
-    disc(g, sx, sy, 6.5, col, rs.alpha); textHalo(g, rs.label, sx + 10, sy + 14, col, 'italic 13px serif');
+    const [sx, sy] = l2s(rs.pt.x, rs.pt.y), col = rs.hue && S.colorMode === 'theta' && F.bitColor === null ? ptColor(rs.pt) : rs.color;
+    if ((S.hl === 'S' && rs.id === 'S') || S.hl === rs.id) halo(g, sx, sy, 15, col);
+    disc(g, sx, sy, rs.small ? 4.5 : 6.5, col, rs.alpha, rs.hollow); textHalo(g, rs.label, sx + (rs.small ? 7 : 10), sy + (rs.small ? 11 : 14), col, rs.small ? 'italic 11.5px serif' : 'italic 13px serif');
   }
   for (const b of frame.base) { const [sx, sy] = l2s(b.pt.x, b.pt.y); if (S.hl === b.id) halo(g, sx, sy, 16, b.color); disc(g, sx, sy, S.drag && S.drag.id === b.id ? 9 : 7.5, b.color, 1); textHalo(g, b.label, sx + 11, sy - 13, b.color, 'italic 15px serif'); }
+  if (frame.register) drawRegister(g, frame);
   const cg = $('cgroup');
   if (S.mini) { cg.style.display = ''; A.drawGroup(cg, frame, false); } else cg.style.display = 'none';
   const tg = $('tab-group'); if (tg && tg.classList.contains('on')) A.drawGroup($('cgroupbig'), frame, true);
@@ -3024,7 +3352,7 @@ function updateDynamic3d(frame, h) {
   const rP = Math.max(0.012, 1.6 / p) * p;
   for (const mk of frame.marks) { if (mk.pt.isO) continue; if (wires) wire(mk.pt, mk.color, 0.0025 * p, mk.alpha); sphere(at(mk.pt), mk.shape === 'hit' ? rP * 1.3 : rP * 0.7, mk.color, mk.alpha); if (mk.shape === 'hit') label(at(mk.pt), mk.label, mk.color); }
   for (const x of frame.inters) { sphere(at(x.pt), rP * 0.75, x.color, x.alpha); label(at(x.pt), x.label, x.color); }
-  for (const rs of frame.results) { if (rs.isO) continue; const col = rs.hue && S.colorMode === 'theta' ? ptColor(rs.pt) : rs.color; if (wires && rs.alpha > 0.5) wire(rs.pt, col, 0.004 * p, 1); sphere(at(rs.pt), rP * 0.9, col, rs.alpha); label(at(rs.pt), rs.label, col); }
+  for (const rs of frame.results) { if (rs.isO) continue; const col = rs.hue && S.colorMode === 'theta' && F.bitColor === null ? ptColor(rs.pt) : rs.color; if (wires && rs.alpha > 0.5 && !rs.small) wire(rs.pt, col, 0.004 * p, 1); sphere(at(rs.pt), rP * (rs.small ? 0.6 : 0.9), col, rs.alpha); if (!rs.small || rs.alpha > 0.9) label(at(rs.pt), rs.label, col); }
   for (const b of frame.base) { if (wires) wire(b.pt, b.color, 0.004 * p, 1); sphere(at(b.pt), rP, b.color, 1); label(at(b.pt), b.label, b.color); }
   h.hidePools(ci, si, li);
 }
@@ -3033,6 +3361,34 @@ function updateDynamic3d(frame, h) {
 const h = (key, text) => `<span class="hl" data-hl="${key}">${text}</span>`;
 const v = id => `<span class="v" id="fpv-${id}">—</span>`;
 const set = (id, txt) => { const e = $('fpv-' + id); if (e && e.innerHTML !== String(txt)) e.innerHTML = String(txt); };
+// тепловая карта: как часто смена бита i ключа меняет бит j координаты x(Q)
+let heatKey = '';
+function drawHeat() {
+  const cv = $('fp-heat'), C = F.curve; if (!cv || !C || !C.G) return;
+  const key = curveKey(); if (heatKey === key) return; heatKey = key;
+  const st = getInfl(), L = st.L, B = st.B;
+  const cw = Math.max(200, cv.parentElement.clientWidth - 4), left = 54, topPad = 26, cs = Math.max(12, Math.min(26, (cw - left - 8) / B));
+  const ch = topPad + L * cs + 30, d = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.height = ch + 'px';
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch);
+  g.font = '10.5px system-ui, sans-serif'; g.fillStyle = '#8b9bb4'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText(t('heat_cols'), left + B * cs / 2, 11);
+  for (let j = 0; j < B; j++) g.fillText(String(B - 1 - j), left + j * cs + cs / 2, topPad - 4);
+  g.save(); g.translate(12, topPad + L * cs / 2); g.rotate(-Math.PI / 2); g.fillText(t('heat_rows'), 0, 0); g.restore();
+  for (let i = 0; i < L; i++) {
+    const row = L - 1 - i, y = topPad + i * cs;
+    g.fillStyle = '#8b9bb4'; g.textAlign = 'right'; g.fillText(String(row), left - 5, y + cs / 2 + 4);
+    for (let j = 0; j < B; j++) {
+      const col = B - 1 - j, pr = st.prob[row][col], x = left + j * cs;
+      g.fillStyle = `hsl(${pr < 0.5 ? 215 : 45},${Math.round(30 + 60 * Math.abs(pr - 0.5) * 2)}%,${Math.round(18 + 62 * pr)}%)`;
+      g.fillRect(x, y, cs - 1, cs - 1);
+      if (cs >= 20) { g.fillStyle = pr > 0.55 ? '#111' : '#dfe6f2'; g.textAlign = 'center'; g.font = '9px system-ui, sans-serif'; g.fillText(Math.round(pr * 100), x + cs / 2, y + cs / 2 + 3); g.font = '10.5px system-ui, sans-serif'; }
+    }
+  }
+  const ham = st.avgHam.map(v => v.toFixed(1)).reverse().join(', ');
+  const mean = st.prob.flat().reduce((a, b) => a + b, 0) / (L * B);
+  const el = $('fpv-heatnote'); if (el) el.innerHTML = t('heat_note', L, B, mean, ham, Math.min(...st.pairs), Math.max(...st.pairs), C.p);
+}
 function curveBlock() {
   return `<h3>${t('f_curve')}</h3>
   <div class="eq">y² ≡ x³ + a·x + b (mod p), &nbsp;a = ${v('a')}, b = ${v('b')}, p = ${v('p')}</div>
@@ -3073,7 +3429,28 @@ function buildFormulas(container) {
     <div class="eq">φ²(P) = (${v('e2x')}, ${v('e2y')}), log = ${v('le2')} ≡ λ²·log P = ${v('lle2')} ${v('ok2')}</div>
     <p class="small">${t('f_endo_note')}</p>
     <div class="eq small">${v('endonote')}</div>`;
+  else if (m === 'bits') html += `<h3>${t('f_bits_title')}</h3>
+    <div class="eq">${h('G', '<span class="cP">G</span>')} = (${v('gx')}, ${v('gy')}), &nbsp;k = ${v('k')} = <span class="mono" id="fpv-bits"></span><sub>2</sub>, &nbsp;L = ${v('L')} ${t('f_bits_L')} (n − 1 = ${v('nm1')} = <span class="mono">${v('nm1b')}</span><sub>2</sub>)</div>
+    <div class="row" style="margin:6px 0"><label>k =</label><input type="number" id="fpk" min="2" step="1" style="width:76px"><input type="range" id="fpkr" min="2" step="1" style="flex:1;min-width:90px"></div>
+    <div class="row phasebtns" id="fp-phasebtns"></div>
+    <div class="eq" id="fpv-bitsnow"></div>
+    <div class="eq">${h('S', '<span class="cS">Q</span>')} = Σ k<sub>i</sub>·T<sub>i</sub> = Σ<sub>k<sub>i</sub> = 1</sub> 2<sup>i</sup>·G = (${v('qx')}, ${v('qy')}), &nbsp;log Q = ${v('lq')} = k·log G ${v('lok')}</div>
+    <p class="small">${t('f_bits_sumnote')}</p>
+    <h3>${t('f_bits_bytable')}</h3><div id="fp-bittable"></div>
+    <p class="small">${t('f_bits_flipnote')}</p>
+    <h3>${t('f_bits_peel')}</h3><div id="fp-peeltable"></div>
+    <p class="small">${t('f_bits_peelnote')}</p>
+    <h3>${t('f_bits_stat')}</h3>
+    <canvas id="fp-heat" style="width:100%;height:auto;display:block"></canvas>
+    <div class="small" id="fpv-heatnote"></div>
+    <p class="small">${t('f_bits_note')}</p>`;
   container.innerHTML = html;
+  if (m === 'bits') {
+    const pb = $('fp-phasebtns');
+    pb.innerHTML = ['tower', 'sum', 'flip', 'peel'].map(id => `<button data-phase="${id}">${t('ph_' + id)}</button>`).join('');
+    pb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const PH = bitsPhases(getBits()); const ph = PH.list.find(x => x.id === b.dataset.phase); if (!ph) return; S.t = ph.start; S.playing = true; S.dir = 1; S.dirty = true; }));
+    heatKey = ''; drawHeat();
+  }
   const kin = $('fpk'), kr = $('fpkr');
   if (kin) {
     const C = F.curve, kmax = Math.max(2, C.n - 1);
@@ -3123,6 +3500,41 @@ function updateFormulas(fr) {
     set('e1x', P1.x); set('e1y', P1.y); set('le1', lg(P1)); set('lle1', (Lm * lg(P)) % n); set('ok1', dmodn(Lm * lg(P), lg(P1), n) ? '<span class="okmark">✓</span>' : '');
     set('e2x', P2.x); set('e2y', P2.y); set('le2', lg(P2)); set('lle2', (Lm * Lm % n * lg(P)) % n); set('ok2', dmodn(Lm * Lm % n * lg(P), lg(P2), n) ? '<span class="okmark">✓</span>' : '');
     set('endonote', t('f_endo_l', (Lm * Lm + Lm + 1) % n));
+  } else if (m === 'bits') {
+    const pl = fr.plan, G = C.G; if (!pl || !fr.register) return;
+    const L = pl.L, B = Math.max(1, (C.p - 1).toString(2).length), cur = fr.register.cur;
+    set('gx', G.x); set('gy', G.y); set('k', F.k); set('L', L); set('nm1', n - 1); set('nm1b', (n - 1).toString(2));
+    set('bits', pl.bits.slice().reverse().map((b, idx) => { const i = L - 1 - idx; return i === cur && fr.phaseId !== 'peel' ? `<b style="color:#fff;background:#2b4a7c;padding:0 3px;border-radius:3px">${b}</b>` : `<span style="color:${b ? CB.bit1 : CB.bit0}">${b}</span>`; }).join(''));
+    set('qx', pl.Q.isO ? 'O' : pl.Q.x); set('qy', pl.Q.isO ? '' : pl.Q.y); set('lq', lg(pl.Q)); set('lok', okm(dmodn(F.k * lg(G), lg(pl.Q), n)));
+    set('bitsnow', `<span class="tag">${t('ph_' + fr.phaseId)}</span>${fr.phase}`);
+    document.querySelectorAll('#fp-phasebtns button').forEach(b => b.classList.toggle('on', b.dataset.phase === fr.phaseId));
+    const cell = q => q.isO ? 'O' : `(${q.x}, ${q.y})`;
+    const PH = fr.phases, phIdx = id => PH.list.findIndex(x => x.id === id), curIdx = phIdx(fr.phaseId);
+    const towerBuilt = i => i === 0 || curIdx > phIdx('tower') || (fr.phaseId === 'tower' && (i - 1 < fr.step || (i - 1 === fr.step && fr.f > 0.55)));
+    const flipBuilt = i => { const fi = phIdx('flip'); if (curIdx > fi) return true; if (curIdx < fi) return false; const c = L - 1 - i; return c < fr.step || (c === fr.step && fr.f > 0.55); };
+    const qx = pl.Q.isO ? 0 : pl.Q.x;
+    const hamming = (a, b) => { let d = a ^ b, c = 0; while (d) { c += d & 1; d >>= 1; } return c; };
+    let rows = `<table class="mul"><tr><th>i</th><th>k<sub>i</sub></th><th>T<sub>i</sub> = 2<sup>i</sup>G</th><th>log T<sub>i</sub></th><th>k′</th><th>Q′ = k′·G</th><th>Δx</th></tr>`;
+    for (let i = L - 1; i >= 0; i--) {
+      const tw = pl.tower[i], fl = pl.flips[L - 1 - i], tb = towerBuilt(i), fb = flipBuilt(i), isCur = cur === i && fr.phaseId !== 'peel';
+      rows += `<tr class="${isCur ? 'cur' : ''}"><td>${i}</td><td style="color:${pl.bits[i] ? CB.bit1 : CB.bit0}"><b>${pl.bits[i]}</b></td><td style="opacity:${tb ? 1 : 0.35}">${cell(tw.pt)}</td><td style="opacity:${tb ? 1 : 0.35}">${(1 << i) % n}</td><td style="opacity:${fb ? 1 : 0.35}">${fl.k2}${fl.wrapped ? '*' : ''}</td><td style="opacity:${fb ? 1 : 0.35}">${cell(fl.out)}</td><td style="opacity:${fb ? 1 : 0.35}">${fl.out.isO ? '—' : hamming(qx, fl.out.x) + '/' + B}</td></tr>`;
+    }
+    rows += `</table><div class="small">${t('f_bits_tablenote', B)}${pl.flips.some(x => x.wrapped) ? ' ' + t('f_bits_wrapnote', n) : ''}</div>`;
+    const tb = $('fp-bittable'); if (tb && tb.innerHTML !== rows) tb.innerHTML = rows;
+    let prow;
+    if (!pl.nOdd) prow = `<p class="small">${t('f_bits_peel_even', n)}</p>`;
+    else {
+      const pi = phIdx('peel');
+      prow = `<table class="mul"><tr><th>d</th><th>Y<sub>d</sub></th><th>log Y<sub>d</sub></th><th>k<sub>d</sub></th><th>Y<sub>d</sub> − k<sub>d</sub>·G</th><th>Y<sub>d+1</sub> = ${pl.halfScalar}·(…)</th><th>log</th></tr>`;
+      pl.peel.forEach((pe, d) => {
+        const built = curIdx > pi || (fr.phaseId === 'peel' && (d < fr.step || (d === fr.step && fr.f > 0.15)));
+        const done = curIdx > pi || (fr.phaseId === 'peel' && (d < fr.step || (d === fr.step && fr.f > 0.95)));
+        prow += `<tr class="${fr.phaseId === 'peel' && d === fr.step ? 'cur' : ''}" style="opacity:${built ? 1 : 0.35}"><td>${d}</td><td>${cell(pe.Y)}</td><td>${pe.logY}</td><td style="color:${pe.bit ? CB.bit1 : CB.bit0}"><b>${built ? pe.bit : '?'}</b></td><td>${cell(pe.Y1)}</td><td style="opacity:${done ? 1 : 0.5}">${cell(pe.H)}</td><td style="opacity:${done ? 1 : 0.5}">${pe.logH}</td></tr>`;
+      });
+      prow += '</table>';
+    }
+    const pt = $('fp-peeltable'); if (pt && pt.innerHTML !== prow) pt.innerHTML = prow;
+    drawHeat();
   }
 }
 function buildParams(container) {
@@ -3173,9 +3585,11 @@ function updateGroupInfo(fr) {
   for (const g of fr.group) if (Number.isFinite(g.theta)) rows.push([`log ${g.label}`, `${Math.round(g.theta * C.n)} ${t('g_of')} ${C.n}`]);
   el.innerHTML = rows.map(r => `<span>${r[0]}</span><span>${r[1]}</span>`).join('');
 }
-function setMode(m) { F.mode = m; S.t = 0; S.playing = true; S.dirty = true; S.staticDirty = true; F.planCache = F.bsgsCache = null; }
+function setMode(m) { F.mode = m; S.t = 0; S.playing = true; S.dirty = true; S.staticDirty = true; F.planCache = F.bsgsCache = null; document.body.classList.toggle('mode-bits', m === 'bits'); }
 
 setCurve(F.p, F.a, F.b, false);
+// высота подписи влияет на раскладку решётки: перерисовать, когда она меняется
+if (typeof ResizeObserver !== 'undefined' && $('caption2d')) new ResizeObserver(() => { S.dirty = true; }).observe($('caption2d'));
 window.FP = { F, PRESETS, L, t, setCurve, setMode, modeInfo, computeFrame, render2d, pointer, buildStatic3d, updateDynamic3d, buildFormulas, updateFormulas, buildParams, refreshInfo, updateGroupInfo };
 })();
 
