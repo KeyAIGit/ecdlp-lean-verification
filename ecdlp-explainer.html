@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secp256k1 in miniature. | KeyAI Research</title>
+  <meta name="description" content="An interactive explainer of the elliptic-curve group law, scalar multiplication, the discrete-logarithm problem and the j = 0 endomorphism on small, fully enumerable copies of the secp256k1 curve. Educational toy curves only.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://keyai.org/ecdlp-explainer.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="secp256k1 in miniature. | KeyAI Research">
+  <meta property="og:description" content="An interactive explainer of the elliptic-curve group law, scalar multiplication, the discrete-logarithm problem and the j = 0 endomorphism on small, fully enumerable copies of the secp256k1 curve. Educational toy curves only.">
+  <meta property="og:url" content="https://keyai.org/ecdlp-explainer.html">
+  <meta property="og:image" content="https://keyai.org/assets/logo-wordmark.png">
+  <meta property="og:image:alt" content="KeyAI">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="secp256k1 in miniature. | KeyAI Research">
+  <meta name="twitter:description" content="An interactive explainer of the elliptic-curve group law, scalar multiplication, the discrete-logarithm problem and the j = 0 endomorphism on small, fully enumerable copies of the secp256k1 curve. Educational toy curves only.">
+  <meta name="twitter:image" content="https://keyai.org/assets/logo-wordmark.png">
+  <meta name="theme-color" content="#07182d">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "KeyAI Research", "url": "https://keyai.org", "author": {"@type": "Person", "name": "Bekzad Dzhanpolatov"}}</script>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/site.css?v=20261218-1">
+</head>
+<body data-page="ecdlp-explainer">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="shell site-header__inner">
+    <a class="brand-link" href="index.html" aria-label="KeyAI home">
+      <img src="assets/logo-wordmark.png" alt="KeyAI" width="116" height="59">
+    </a>
+    <nav class="primary-nav" aria-label="Primary navigation">
+      <a data-nav-page="research" href="research.html">Research</a>
+      <a data-nav-page="results" href="results.html">Results</a>
+      <a data-nav-page="research-os" href="research-os.html">Research OS</a>
+      <a data-nav-page="about" href="about.html">About</a>
+      <a data-nav-page="governance" href="governance.html">Governance</a>
+      <a data-nav-page="ecdlp-explainer" href="ecdlp-explainer.html">Explainer</a>
+      <a data-nav-page="pilot" class="nav-cta" href="pilot.html">Review</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="editorial-mast"><div class="shell">
+    <p class="eyebrow">Interactive explainer</p><h1>secp256k1 in miniature.</h1><p>An interactive explainer of the elliptic-curve group law, scalar multiplication, the discrete-logarithm problem and the j = 0 endomorphism on small, fully enumerable copies of the secp256k1 curve. Educational toy curves only.</p>
+  </div></section>
+<section class="band band--white" id="explainer"><div class="shell">
+    <div class="section-heading section-heading--wide"><p class="eyebrow">Toy curves y² = x³ + 7 over F<sub>p</sub>, p ≤ 1200</p>
+      <h2 id="explainer-title">Every point drawn, every logarithm known.</h2>
+      <p>Drag the points, step through the constructions, switch between the lattice, the torus and the logarithm circle.
+        The interface is in English with a Russian toggle. <a href="assets/explainer/ecdlp-explainer.html">Open the explainer full screen</a>.</p></div>
+    <iframe class="explainer-frame" src="assets/explainer/ecdlp-explainer.html" title="Interactive ECDLP explainer" loading="lazy" allow="fullscreen"></iframe>
+    <p class="section-tail"><a href="assets/explainer/ecdlp-explainer.html">Full-screen version →</a></p>
+  </div></section>
+  <section class="band" id="what-it-shows"><div class="shell editorial-split">
+    <div><p class="eyebrow">What it shows</p><h2>The same formulas as the real curve.</h2></div>
+    <div class="editorial-copy">
+      <p><strong>P + Q.</strong> The chord-and-tangent law over a finite field: the slope λ, the third intersection and the reflection y ↦ p − y, with division replaced by a modular inverse. The plane modulo p is also shown as a torus, on which the line is a genuine line wound λ times.</p>
+      <p><strong>k·G.</strong> Double-and-add read off the binary digits of k, with the operation count, so that the cost for a 256-bit scalar can be read from the toy.</p>
+      <p><strong>ECDLP.</strong> Baby-step giant-step on a hidden k, animated on the point cloud and on the circle of logarithms; the cost scaling to ≈ 2¹²⁸ steps for secp256k1 is stated next to the result.</p>
+      <p><strong>φ: β, λ.</strong> The endomorphism (x, y) ↦ (βx, y) of the j = 0 family, equal to multiplication by λ, together with a BigInt check of the real secp256k1 constants β and λ.</p>
+      <p>Presets include curves that behave like secp256k1 (prime order, p ≡ 1 mod 3) and deliberately weak relatives: anomalous curves (#E = p) and supersingular ones with embedding degree 2.</p>
+    </div>
+  </div></section>
+  <section class="band band--white" id="boundary"><div class="shell editorial-split">
+    <div><p class="eyebrow">What it is not</p><h2>A teaching aid, not evidence.</h2></div>
+    <div class="editorial-copy">
+      <p>Every logarithm on these pages is computed by exhaustion, which is possible only because the groups have at most a few thousand elements. Nothing shown here is an attack on secp256k1, and no observation on a toy curve transfers to the full-size curve.</p>
+      <p class="scope-note">The repository does not solve ECDLP. No efficient unknown-target secp256k1 solver is claimed. The verified results and their scope are documented on the <a href="results.html">results</a> and <a href="research-scope.html">research scope</a> pages.</p>
+      <p>The explainer is a single self-contained HTML file (three.js is embedded) and runs offline. Its sources and build script are published in the repository under <a href="https://github.com/KeyAIGit/-ecdlp-lean-verification/blob/main/assets/explainer/src/README.md">assets/explainer/src</a>.</p>
+    </div>
+  </div></section>
+</main>
+<footer class="site-footer">
+  <div class="shell site-footer__inner">
+    <img src="assets/logo-wordmark.png" alt="KeyAI" width="100" height="51">
+    <p>KeyAI Research is an independent research initiative.
+      Published research, proofs, and code remain available for review and reproducibility and are updated occasionally.
+      No wallet or private-key recovery services are offered.
+      <a href="about.html">About the research</a></p>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <a href="research.html">Research</a>
+      <a href="results.html">Verified results</a>
+      <a href="research-os.html">Research OS</a>
+      <a href="https://github.com/KeyAIGit/-ecdlp-lean-verification/blob/main/repo/PRODUCT_MODEL.json">Product model</a>
+      <a href="explore.html">Detailed route map</a>
+      <a href="ecdlp-explainer.html">Interactive ECDLP explainer</a>
+      <a href="dashboard.html">Technical workspace</a>
+      <a href="pilot.html">Review the work</a>
+      <a href="about.html">About</a>
+      <a href="governance.html">Research governance</a>
+      <a href="research-scope.html">Research scope</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Site use</a>
+      <a href="security.html">Security reporting</a>
+      <a href="contact.html">Contact</a>
+      <a href="sponsorship.html">Research sponsorship</a>
+      <a href="https://github.com/KeyAIGit/-ecdlp-lean-verification/blob/main/LICENSING.md">Licensing</a>
+      <a href="https://github.com/KeyAIGit/-ecdlp-lean-verification">Repository</a>
+    </nav>
+  </div>
+</footer>
+<script src="assets/site.js?v=20261218-1"></script>
+</body>
+</html>
