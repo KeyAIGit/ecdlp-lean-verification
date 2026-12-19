@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ECDLP Explainer — the secp256k1 family over small finite fields</title>
+<meta name="description" content="Interactive explainer: elliptic-curve point addition, scalar multiplication k·G, the discrete logarithm problem (baby-step giant-step) and the j = 0 endomorphism, on small copies of the secp256k1 curve y² = x³ + 7 over F_p. Educational toy curves only.">
+<style>
+/*__CSS__*/
+.langtoggle{display:flex;gap:4px;border-left:1px solid var(--line);padding-left:10px}
+.langtoggle button{padding:4px 9px;font-size:12.5px}
+.ru,.en{display:none}
+body.lang-ru .ru{display:block} body.lang-en .en{display:block}
+body.lang-ru span.ru,body.lang-ru b.ru,body.lang-ru em.ru{display:inline} body.lang-en span.en,body.lang-en b.en,body.lang-en em.en{display:inline}
+#topbar .brand .sub{font-size:12px}
+#about{max-width:none}
+.quietnote{font-size:12px;color:var(--mut);margin-top:10px}
+</style>
+</head>
+<body class="lang-en">
+<header id="topbar">
+  <div class="brand">ECDLP Explainer <span class="sub"><span class="en">the secp256k1 family over small F<sub>p</sub></span><span class="ru">семейство secp256k1 над малыми F<sub>p</sub></span></span></div>
+  <nav id="modesFp">
+    <button data-fmode="add"><span class="en">P + Q</span><span class="ru">P + Q</span></button>
+    <button data-fmode="kg">k·G</button>
+    <button data-fmode="log">ECDLP</button>
+    <button data-fmode="endo">φ: β, λ</button>
+  </nav>
+  <div class="viewtoggle">
+    <button data-view="2d">2D</button>
+    <button data-view="3d">3D</button>
+    <button data-view="both">2D + 3D</button>
+  </div>
+  <div class="langtoggle">
+    <button data-lang="en">EN</button>
+    <button data-lang="ru">RU</button>
+  </div>
+</header>
+
+<main id="main">
+  <section id="views">
+    <div id="view2d" class="viewbox">
+      <canvas id="c2d" class="main"></canvas>
+      <div class="tag" id="tag2d">2D · lattice F_p × F_p</div>
+      <canvas id="cgroup"></canvas>
+      <div class="caption" id="caption2d"></div>
+    </div>
+    <div id="view3d" class="viewbox">
+      <canvas id="c3d" class="main"></canvas>
+      <div class="tag">3D</div>
+      <div class="cambtns">
+        <span id="view3dbtns"></span>
+        <button data-cam="iso" title="3D">3D</button>
+        <button data-cam="xy">x–y</button>
+        <button data-cam="xt">x–z</button>
+        <button data-cam="yt">y–z</button>
+      </div>
+      <div class="caption" id="caption3d"></div>
+    </div>
+  </section>
+
+  <section id="timeline">
+    <div class="row">
+      <button class="tbtn" id="btnStart" title="Home">⏮</button>
+      <button class="tbtn" id="btnPrev" title="←">◀︎▏</button>
+      <button class="tbtn" id="btnPlay" title="Space">▶</button>
+      <button class="tbtn" id="btnNext" title="→">▕▶︎</button>
+      <button class="tbtn" id="btnEnd" title="End">⏭</button>
+      <button class="tbtn" id="btnDir" title="R">⟶</button>
+      <button class="tbtn" id="btnLoop" title="L">⟳</button>
+      <span id="tval">t = 0.000</span>
+      <input type="range" id="tslider" min="0" max="1" step="0.0005" value="0">
+      <div class="speed"><span><span class="en">speed</span><span class="ru">скорость</span></span><input type="range" id="speed" min="-1" max="0.7" step="0.01" value="0"><span id="speedval">1.0×</span></div>
+    </div>
+    <div class="row"><span class="phase" id="phase"></span><span class="kbd" style="margin-left:auto"><span class="en">space — play · ← → — frame · R — reverse · drag points · wheel/pinch — zoom · drag 3D to orbit</span><span class="ru">пробел — пуск · ← → — кадр · R — реверс · перетаскивайте точки · колесо/щипок — масштаб · 3D вращается мышью</span></span></div>
+  </section>
+
+  <aside id="panel">
+    <nav class="tabs">
+      <button data-tab="formulas" class="on"><span class="en">Formulas</span><span class="ru">Формулы</span></button>
+      <button data-tab="group"><span class="en">Log circle</span><span class="ru">Окружность log</span></button>
+      <button data-tab="params"><span class="en">Parameters</span><span class="ru">Параметры</span></button>
+      <button data-tab="explain"><span class="en">Notes</span><span class="ru">Пояснения</span></button>
+    </nav>
+
+    <div class="tabpage on formula" data-tab="formulas" id="tab-formulas"></div>
+
+    <div class="tabpage" data-tab="group" id="tab-group">
+      <h3><span class="en">The group ⟨G⟩ as a circle of logarithms</span><span class="ru">Группа ⟨G⟩ как окружность логарифмов</span></h3>
+      <canvas id="cgroupbig" width="300" height="300"></canvas>
+      <div id="groupinfo" class="kv"></div>
+      <div class="note math en">The angle of a point is log<sub>G</sub>(P)/n: the k with k·G = P. On the circle, addition of points is addition of angles and k·G is a rotation by k·log G — but the table of logarithms behind this picture was built by brute force (n additions). For secp256k1 no such table can exist; that is the discrete logarithm problem.</div>
+      <div class="note math ru">Угол точки — log<sub>G</sub>(P)/n: то k, для которого k·G = P. На окружности сложение точек — сложение углов, а k·G — поворот на k·log G. Но таблица логарифмов, стоящая за этой картинкой, построена перебором (n сложений). Для secp256k1 такой таблицы быть не может — в этом и состоит задача дискретного логарифма.</div>
+      <div class="row" style="margin-top:8px"><input type="checkbox" id="optColor" checked><label for="optColor"><span class="en">colour points by their logarithm</span><span class="ru">красить точки по логарифму</span></label></div>
+      <div class="row"><input type="checkbox" id="optMini" checked><label for="optMini"><span class="en">small circle in the 2D corner</span><span class="ru">мини-окружность в углу 2D</span></label></div>
+    </div>
+
+    <div class="tabpage" data-tab="params" id="tab-params">
+      <div id="fpparams"></div>
+      <div class="row" style="margin-top:8px"><button id="btnRandom"><span class="en">random P, Q</span><span class="ru">случайные P, Q</span></button><button id="btnFit"><span class="en">reset view</span><span class="ru">сбросить вид</span></button></div>
+    </div>
+
+    <div class="tabpage" data-tab="explain" id="tab-explain">
+      <div class="en">
+      <h3>What this is</h3>
+      <p>Small, fully enumerable copies of the curve used by Bitcoin and Ethereum, y² = x³ + 7, over prime fields F<sub>p</sub> with p ≤ 1200. Every point is drawn, every logarithm is known, so each construction can be checked by hand. The real secp256k1 uses the same equation and the same formulas over a 256-bit prime; its constants are on the Parameters tab with a BigInt check.</p>
+      <details open><summary>What is mathematics here</summary><div class="note math">
+        <ul>
+          <li><b>The group law is the same over every field.</b> A line meets a cubic in three points (counting O); P + Q = −(P∗Q); the slope λ, x₃ = λ² − x₁ − x₂ and y₃ = λ(x₁ − x₃) − y₁ are the same formulas, with division replaced by multiplication by an inverse mod p. Associativity and the doubling formula carry over unchanged.</li>
+          <li><b>Hasse:</b> |#E(F<sub>p</sub>) − (p + 1)| ≤ 2√p. A curve over F<sub>p</sub> has about p points.</li>
+          <li><b>Scalar multiplication is cheap:</b> double-and-add needs ≈ 2 log₂ k operations, so k·G for a 256-bit k costs a few hundred additions.</li>
+          <li><b>The discrete logarithm:</b> given G and Q = k·G, find k. Baby-step giant-step and Pollard ρ need about √n group operations; for secp256k1 (n ≈ 2²⁵⁶) that is ≈ 2¹²⁸, which is infeasible. No faster general method is known; the Shoup–Nechaev bound says none exists in the generic-group model. That ECDLP is hard for secp256k1 specifically is a conjecture supported by the absence of algorithms, not a theorem.</li>
+          <li><b>Which curves are weak:</b> anomalous curves (#E = p) fall to Smart’s p-adic lift in polynomial time; curves with small embedding degree (supersingular ones among them) fall to MOV/Frey–Rück pairing transfer; curves whose group order is smooth fall to Pohlig–Hellman. secp256k1 avoids all three: #E is prime, the embedding degree is huge, and #E ≠ p.</li>
+          <li><b>The j = 0 endomorphism.</b> Because a = 0 and p ≡ 1 (mod 3), (x, y) ↦ (βx, y) with β³ = 1 is an endomorphism equal to multiplication by λ, λ³ ≡ 1 (mod n). It gives the GLV speed-up and a factor-√3 speed-up for Pollard ρ (security ≈ 2¹²⁷·⁸).</li>
+        </ul></div></details>
+      <details><summary>What is a visualisation choice</summary><div class="note vis">
+        <ul>
+          <li>The <b>torus</b> is the plane modulo p with both coordinates wrapped; it is a picture of F<sub>p</sub> × F<sub>p</sub>, not of the curve’s own geometry. A “line” over F<sub>p</sub> is p lattice points; drawing it as a continuous wound line is a convenience and is switched off when the slope is large.</li>
+          <li>The <b>logarithm circle</b> and the point colours use log<sub>G</sub>, computed here by brute force. Any picture that shows logarithms is only possible because p is tiny.</li>
+          <li>The <b>wires</b> view puts curve points below and their logarithms above. The tangle is the honest picture: there is no local structure to exploit, unlike the smooth ribbon one gets for the same curve over the real numbers, where the logarithm is an elliptic integral.</li>
+          <li>Animation phases, colours and the layout of the construction steps are presentation choices.</li>
+        </ul></div></details>
+      <details><summary>How this relates to the real curve</summary><div class="note phys">
+        <p>Over ℝ the same equation is a smooth curve and the “logarithm” is a computable integral — so the real picture gives intuition about the algebra but says nothing about hardness. Over F<sub>p</sub> with small p everything is still enumerable; the hardness appears only with the size of p and n, not with any new formula. This page therefore shows the exact algorithms (double-and-add, BSGS, the endomorphism) on curves where they finish instantly, so that the cost scaling to 2¹²⁸ can be read off rather than imagined. Nothing here constitutes an attack on secp256k1, and no result on a toy curve transfers to the full-size curve.</p>
+      </div></details>
+      <p class="quietnote">Part of KeyAI Research’s published material on elliptic-curve cryptography. Educational visualisation; see the research pages for the verified results and their scope.</p>
+      </div>
+      <div class="ru">
+      <h3>Что это</h3>
+      <p>Маленькие, полностью перечислимые копии кривой Bitcoin и Ethereum, y² = x³ + 7, над простыми полями F<sub>p</sub> с p ≤ 1200. Нарисована каждая точка и известен каждый логарифм, поэтому любое построение можно проверить руками. Настоящая secp256k1 использует то же уравнение и те же формулы над 256-битным простым числом; её константы и проверка BigInt-арифметикой — на вкладке «Параметры».</p>
+      <details open><summary>Что здесь математика</summary><div class="note math">
+        <ul>
+          <li><b>Групповой закон один и тот же над любым полем.</b> Прямая пересекает кубику в трёх точках (с учётом O); P + Q = −(P∗Q); наклон λ, x₃ = λ² − x₁ − x₂ и y₃ = λ(x₁ − x₃) − y₁ — те же формулы, только деление заменено умножением на обратный по модулю p. Ассоциативность и формула удвоения переносятся без изменений.</li>
+          <li><b>Хассе:</b> |#E(F<sub>p</sub>) − (p + 1)| ≤ 2√p. Кривая над F<sub>p</sub> имеет порядка p точек.</li>
+          <li><b>Умножать дёшево:</b> удвоение–сложение требует ≈ 2 log₂ k операций, поэтому k·G для 256-битного k — несколько сотен сложений.</li>
+          <li><b>Дискретный логарифм:</b> по G и Q = k·G найти k. Baby-step giant-step и Поллард ρ требуют около √n групповых операций; для secp256k1 (n ≈ 2²⁵⁶) это ≈ 2¹²⁸ — невыполнимо. Более быстрого общего метода не известно; оценка Шупа–Нечаева говорит, что в модели общей группы его и нет. То, что ECDLP трудна именно для secp256k1, — гипотеза, подкреплённая отсутствием алгоритмов, а не теорема.</li>
+          <li><b>Какие кривые слабы:</b> аномальные (#E = p) ломаются p-адическим подъёмом Смарта за полиномиальное время; кривые с малой степенью вложения (в том числе суперсингулярные) — переносом через спаривание (MOV / Фрей–Рюк); кривые с гладким порядком группы — методом Полига–Хеллмана. secp256k1 избегает всех трёх: #E простое, степень вложения огромна, #E ≠ p.</li>
+          <li><b>Эндоморфизм j = 0.</b> Поскольку a = 0 и p ≡ 1 (mod 3), отображение (x, y) ↦ (βx, y) с β³ = 1 — эндоморфизм, равный умножению на λ, λ³ ≡ 1 (mod n). Он даёт ускорение GLV и ускорение Полларда ρ в √3 раз (стойкость ≈ 2¹²⁷·⁸).</li>
+        </ul></div></details>
+      <details><summary>Что здесь условность визуализации</summary><div class="note vis">
+        <ul>
+          <li><b>Тор</b> — плоскость по модулю p с зацикленными координатами; это картинка F<sub>p</sub> × F<sub>p</sub>, а не собственной геометрии кривой. «Прямая» над F<sub>p</sub> — p точек решётки; непрерывная намотанная линия — удобство, и при большом наклоне она отключается.</li>
+          <li><b>Окружность логарифмов</b> и цвета точек используют log<sub>G</sub>, посчитанный здесь перебором. Любая картинка с логарифмами возможна только потому, что p крошечное.</li>
+          <li>Вид <b>«провода»</b> ставит точки кривой внизу, а их логарифмы вверху. Клубок — честная картина: локальной структуры, которую можно использовать, нет, в отличие от гладкой ленты для той же кривой над вещественными числами, где логарифм — эллиптический интеграл.</li>
+          <li>Фазы анимации, цвета и компоновка шагов построения — выбор оформления.</li>
+        </ul></div></details>
+      <details><summary>Как это связано с настоящей кривой</summary><div class="note phys">
+        <p>Над ℝ то же уравнение — гладкая кривая, а «логарифм» — вычислимый интеграл, поэтому вещественная картина даёт интуицию об алгебре, но ничего не говорит о сложности. Над F<sub>p</sub> с малым p всё по-прежнему перечислимо; сложность появляется только с размером p и n, а не с какой-то новой формулой. Поэтому страница показывает точные алгоритмы (удвоение–сложение, BSGS, эндоморфизм) на кривых, где они завершаются мгновенно, — чтобы рост стоимости до 2¹²⁸ можно было прочитать, а не вообразить. Ничто здесь не является атакой на secp256k1, и никакой результат на игрушечной кривой не переносится на полноразмерную.</p>
+      </div></details>
+      <p class="quietnote">Часть опубликованных материалов KeyAI Research по эллиптической криптографии. Учебная визуализация; проверенные результаты и их границы — на исследовательских страницах.</p>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+/*__THREE__*/
+</script>
+<script>
+/*__MATH__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
