@@ -374,9 +374,10 @@ function buildHelix(lad, vb, Z, Wd, Hd, info) {
     staticGroup.add(lineObj(top, null, 0.3, cols));
   }
   staticGroup.add(lineObj([at(0, R, 0), at(0, R, Z)], '#e9ecef', 0.4));
-  let sp = makeSprite('O (θ = 0)', '#e9ecef'); sp.position.copy(at(0, R * 1.08, 0)); sizeSprite(sp, 0.045 * Wd); staticGroup.add(sp);
-  sp = makeSprite('высота = множитель m', '#9aa9c0'); sp.position.copy(at(0, R * 1.08, Z * 0.55)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
-  sp = makeSprite('окружность группы: угол = θ', '#9aa9c0'); sp.position.copy(at(0.3, R * 1.12, 0)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
+  const fpT = (S.field === 'fp' && window.FP) ? window.FP.t : null;
+  let sp = makeSprite(fpT ? fpT('helix_O') : 'O (θ = 0)', '#e9ecef'); sp.position.copy(at(0, R * 1.08, 0)); sizeSprite(sp, 0.045 * Wd); staticGroup.add(sp);
+  sp = makeSprite(fpT ? fpT('helix_h') : 'высота = множитель m', '#9aa9c0'); sp.position.copy(at(0, R * 1.08, Z * 0.55)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
+  sp = makeSprite(fpT ? fpT('helix_c') : 'окружность группы: угол = θ', '#9aa9c0'); sp.position.copy(at(0.3, R * 1.12, 0)); sizeSprite(sp, 0.04 * Wd); staticGroup.add(sp);
   { const disc = new THREE.Mesh(new THREE.CircleGeometry(R * 1.02, 64), new THREE.MeshBasicMaterial({ color: 0x0f1a2e, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); disc.userData.own = true; disc.position.set(cx, cy, -0.002 * Wd); staticGroup.add(disc); }
   // сама спираль s ↦ (θ = s·θ(G), высота s)
   const N = Math.min(6000, Math.max(240, Math.ceil(kmax * thG * 72)));
